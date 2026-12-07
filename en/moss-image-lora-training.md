@@ -1,6 +1,6 @@
 ---
 layout: default
-title: LoRA Training Records: MOSS-Image and Anima, Trained and Compared
+title: "LoRA Training Records: MOSS-Image and Anima, Trained and Compared"
 article: true
 date: 2026-12-07
 tags: [lora, moss-image, anima, training]
