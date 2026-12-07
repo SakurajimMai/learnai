@@ -1,6 +1,6 @@
 ---
 layout: default
-title: LoRA 訓練實錄：MOSS-Image 與 Anima 的訓練與對比
+title: LoRA 訓練實錄
 article: true
 date: 2026-12-07
 tags: [lora, moss-image, anima, training]
@@ -14,16 +14,39 @@ topic: AI 生圖
 
 ---
 
-## 1. LoRA 是什麼
+## 1. LoRA 是什麼:原理、作用與為什麼需要它
 
-**LoRA(Low-Rank Adaptation,低秩適配)** 是一種給大模型「打補丁」的微調方法:
+### 1.1 原理:凍結原權重,只學一個低秩增量
 
-- 不修改底座模型的原始權重,而是在旁邊外掛一組很小的低秩矩陣(rank 越大,補丁容量越大)
-- 訓練時只更新這組小矩陣,所以檔案小(本次 155 MB,底座本體 27 GB)、訓練快、顯存佔用低
-- 使用時把 LoRA 以某個**強度(alpha/strength)**疊加到底座上,就能讓底座學會一個新的角色、畫風或概念
-- **觸發詞(trigger word)**:訓練標註裡反覆出現的特定詞,推理時寫進提示詞來「喚醒」LoRA 學到的內容
+LoRA(Low-Rank Adaptation,低秩適配)由 Hu 等人於 2021 年提出 [1]。它要解決的問題是:全量微調一個大模型要更新全部權重,成本高、產物大。LoRA 的出發點是一個觀察——**適配新任務所需的權重變化 ΔW 本身是「低秩」的**,可以用兩個小矩陣的乘積來近似:
 
-一句話:底座是「畫師本人」,LoRA 是給他的一本「參考設定集」。
+- 原權重 W 保持**凍結**,不參與更新
+- 在 W 旁並聯一條支路:ΔW = B·A。A 先把維度壓到 rank,再由 B 升回去;rank 遠小於原矩陣的維度(本文三個 LoRA 都用 rank 32)
+- 訓練時只更新 A 和 B;有效權重是 W + (alpha / rank)·ΔW,其中 **alpha** 是縮放係數
+- 裝載有兩種方式:把 ΔW **合併**回 W(不增加推理延遲),或作為獨立檔案**旁掛**,用 strength 即時調節、隨時卸下——生圖生態裡通行的是後者
+
+一句話:底座是「畫師本人」,LoRA 是給他的一本「參考設定集」——不換人,只補設定。
+
+### 1.2 有什麼作用:角色、畫風,和一個強度旋鈕
+
+LoRA 學到什麼,取決於餵它什麼資料。本文的實例正好覆蓋兩大類用途:
+
+- **角色 LoRA**:用同一個角色的大量圖片訓練,把「這個人長什麼樣」壓進補丁。本文的三個都是:`leeai_renqi`(MOSS,寫實向)、`su_qinghan`(蘇清寒)、`mu_ningxue`(穆寧雪)。推理時把**觸發詞**(訓練標註裡統一帶的詞,如 `su_qinghan`)寫進提示詞,就能把角色「喚醒」
+- **畫風 LoRA**:資料換成同一種質感的圖片,補丁學的就是質感本身。本文的外部例子是 bantan 的 taffy 畫風 LoRA:掛到 Anima 上,人不換、服裝場景不換,只有油亮厚塗的質感全換(見第 6 節六方對比的圖 ④)
+
+**strength(強度)** 是使用時最重要的旋鈕:它按比例縮放 ΔW 的貢獻。太低,角色和畫風出不來;太高,補丁會反過來壓倒提示詞——本文有實測:穆寧雪 LoRA 在 1.0 強度下能把日常針織毛衣改寫成滑肩低胸(第 6 節),在同構圖實驗裡甚至能把裙裝改成布帶(第 7 節)。bantan 畫風 LoRA 的示例強度是 0.95–1.0,本文對比圖取 0.95。
+
+### 1.3 為什麼需要它:和全量微調比
+
+| | 全量微調 | LoRA |
+|---|---|---|
+| 可訓練參數 | 底座全部權重(數十億) | 只有 A、B 兩組小矩陣 |
+| 產物大小(本文實測) | 等於一整個底座:Anima 4.18 GB、MOSS 27.2 GB | Anima 版約 98 MB、MOSS 版約 155 MB |
+| 訓練資料量 | 通常要多得多 | 本文 196–238 張就能訓出可用的角色 LoRA |
+| 對底座的破壞 | 有災難性遺忘風險:學會新東西,可能忘掉舊的 | 原權重凍結,卸下 LoRA 即恢復原樣 |
+| 分發與組合 | 一個模型一個大檔案 | 小檔案易分享(Civitai 上有大量 LoRA 生態),還能多個疊加使用 |
+
+所以 LoRA 的定位不是「更強的微調」,而是**便宜、可逆、可分發**的微調——這也是它成為生圖社群事實標準的原因。
 
 ## 2. 怎麼訓練(通用流程)
 
@@ -35,9 +58,29 @@ topic: AI 生圖
 6. **驗證選優**:用**相同提示詞 + 相同 seed** 分別跑 無 LoRA / 各 epoch / 不同強度 的對比圖,挑效果最好的一版 —— 不是最後一個 epoch 就最好,過擬合很常見
 7. **交付**:最終版匯出為標準 `.safetensors`,可上傳 Civitai 等平台分享
 
-## 3. 本次實錄:MOSS-Image 人妻實化 LoRA
+## 3. 兩個底座:MOSS-Image 與 Anima 的區別
 
-### 3.1 環境
+本文的三個 LoRA 訓在兩個底座上,它們是兩種完全不同的模型:
+
+| 維度 | MOSS-Image | Anima |
+|---|---|---|
+| 出身 | OpenMOSS 團隊 [3] | CircleStone Labs 與 Comfy Org 合作 [2] |
+| 架構 | 約 5B 單流 DiT + Qwen3.5-9B 文字編碼器 + FLUX.2 小 VAE | 2B,由 NVIDIA Cosmos-Predict2-2B [5] 衍生 + Qwen3-0.6B 編碼器 + Qwen Image VAE |
+| 定位 | 通用文生圖:自然語言提示詞,長文字渲染是強項,還能用 JSON 做版面佈局 | 動漫/插畫專用:主吃 Danbooru 風格標籤,也支援自然語言 |
+| 底座大小 | Base 版 27.23 GB | Base 版 4.18 GB(單檔案,ComfyUI 原生支援) |
+| 許可證 | 權重與程式碼均為 Apache-2.0 [3] | CircleStone 非商業許可:模型本身限非商業用途,但**生成的圖片可以商用** [2] |
+| 版本分工 | Base 訓 LoRA、SFT 出圖 | Base 訓 LoRA、Aesthetic / Turbo 出圖 |
+
+**訓練手感的差異(本文實測)**:
+
+- **學習率天差地別**:MOSS 用 1e-4;Anima 官方示例建議 rank 32 從 2e-5 起 [2]。結果正好相反——MOSS 在 1e-4 下末 epoch 過擬合崩壞、epoch-1 最好;Anima 在 2e-5 下末 epoch(epoch-4)最好
+- **共同點**:兩者都要在 **Base** 上訓、凍結文字編碼器、只訓 DiT;DiffSynth-Studio [4] 對兩者都有官方訓練示例
+- **格式坑只在一邊**:MOSS 的 LoRA 產物可直接使用;Anima 經 DiffSynth 訓出的 LoRA 是 PEFT 鍵名,ComfyUI 不認,必須轉成 kohya 格式(見第 6 節)
+- **Anima 的一條官方提醒**:不要單獨訓它的 LLM adapter(在 diffusion-pipe 裡對應 `llm_adapter_lr=0`)[2]——它對成圖影響過大,容易訓壞
+
+## 4. 本次實錄:MOSS-Image 人妻實化 LoRA
+
+### 4.1 環境
 
 | 項目 | 內容 |
 |---|---|
@@ -48,7 +91,7 @@ topic: AI 生圖
 | 底座模型 | OpenMOSS-Team/MOSS-Image-Base(27.23 GB) |
 | 操作方式 | 本地 `colab` CLI 遠端執行 |
 
-### 3.2 資料集
+### 4.2 資料集
 
 - 來源畫集:[LeeAi]《人妻實化 #1》,共 **214 張**直圖(約 79 MB)
 - 統一標註(每張圖相同):
@@ -56,7 +99,7 @@ topic: AI 生圖
 - 觸發詞:**`leeai_renqi`**
 - 訓練解析度:動態解析度,約 100 萬像素上限
 
-### 3.3 訓練參數
+### 4.3 訓練參數
 
 | 參數 | 值 |
 |---|---|
@@ -70,7 +113,7 @@ topic: AI 生圖
 | 實際耗時 | 約 **33 分鐘**(含 16 張小樣本冒煙測試 1 分鐘) |
 | 產物 | epoch-0 ~ epoch-4 共 5 個 checkpoint,每個 155.4 MB |
 
-### 3.4 驗證與選優(關鍵結論)
+### 4.4 驗證與選優(關鍵結論)
 
 用同一提示詞、同一 seed 對比了 epoch-1/2/3(強度 1.0)和 epoch-4(強度 0.7):
 
@@ -78,7 +121,7 @@ topic: AI 生圖
 - epoch-4 把強度降到 0.7 也救不回來,畸變是學進去了,不是強度問題
 - **epoch-1 最乾淨、人體結構最合理**,最終選定為交付版
 
-### 3.5 已知問題與 v2 改進方向
+### 4.5 已知問題與 v2 改進方向
 
 - **根源問題**:源資料本身是 AI 生成圖,包含大量誇張、畸變的人體,LoRA 把錯誤的身體先驗也學進去了 —— 資料決定上限
 - epoch-1 全身構圖時仍有「不符合人體」的缺陷
@@ -87,7 +130,7 @@ topic: AI 生圖
   2. **逐張標註**(寫清姿勢/服裝/場景),而不是統一標註
   3. 更溫和地訓練(更少步數或更低學習率)
 
-### 3.6 交付物
+### 4.6 交付物
 
 | 項目 | 內容 |
 |---|---|
@@ -98,18 +141,12 @@ topic: AI 生圖
 | 推薦推理參數 | 強度 1.0、50 步、CFG 3.0(MOSS 官方推薦值) |
 | 發布目標 | civitai.red(底座分類選 **MOSS Image**;Trained words 只填 `leeai_renqi`) |
 
-## 4. 踩坑記錄(復現時注意)
+## 5. 踩坑記錄(復現時注意)
 
 1. **DiffSynth 載入本地 MOSS 權重**:`--model_paths` 必須用**巢狀列表** —— transformer 三個分片一個列表、text encoder 四個分片一個列表、VAE 單檔案;直接給目錄或散檔案會辨識不出模型類型
 2. **transformers 5.26 相容**:`moss_image_text_encoder.py` 裡 `compute_default_rope_parameters(self.config, None)` 要改為 `compute_default_rope_parameters(self.config)`,多傳一個參數會報錯
 3. **Colab 的 venv 沒有 pip**:用機器自帶的 `uv` 以 `uv pip install --python <venv>/bin/python -e .` 安裝
 4. **Colab 閒置回收**:搶到的 GPU 工作階段放著不用會被回收且照常計費,開到工作階段後要立刻開工
-
-## 5. 參考
-
-- MOSS-Image 官方倉庫:OpenMOSS-Team/MOSS-Image(Base 訓練 / SFT 推理)
-- DiffSynth-Studio:ModelScope 出品的擴散模型訓練/推理框架
-- Civitai MOSS Image 生態頁:civitai.com/ecosystems/moss-image
 
 ## 6. 續篇:Anima 的兩個 LoRA 與學姐六方對比
 
@@ -162,3 +199,43 @@ topic: AI 生圖
 - **角色 LoRA 侵入性有別**(⑤ vs ⑥):蘇清寒版換了人但服裝場景守得住;穆寧雪版最「霸道」,連日常毛衣都被它的數據集畫風拽成滑肩低胸 —— 同樣 1.0 強度,數據集風格越強勢,越會改寫提示詞
 
 一句話:**要日常乾淨選 Anima 裸底座或蘇清寒版,要質感選 bantan,要角色味最濃選穆寧雪版,leeai 則是唯一往寫實方向走的。**
+
+## 7. 續篇二:同構圖對照組(蘇清寒 vs 穆寧雪)
+
+六方對比裡換的是服裝和場景,這一組更「實驗室」:**同一底座(Anima-Base)、同一構圖、同一 seed,只換 LoRA**。兩組構圖都來自外部參考圖的安全化改編(只保留鏡頭與場景,著裝完整)。
+
+### 7.1 組 A:紅榻組(正面端坐 · 紅幕布)
+
+**穆寧雪版(seed 8)**
+
+![穆寧雪 紅榻版](../assets/ref-chaise-mu.jpg)
+
+**蘇清寒版(最終 seed 18)**
+
+![蘇清寒 紅榻版](../assets/ref-chaise-su.jpg)
+
+構圖幾乎 1:1,細節卻全是各自的:蘇版臉更清楚、眼睛沒被腮紅吃掉,氣質清冷端莊,絲帶從藍變青綠、黑絲玫瑰紋變成白色玫瑰長襪;代價是裙擺沒生成出來、腿部露出較多。穆版走魅惑路線,藍絲帶保留,裙裝完整度更好。還有一個共同插曲:兩版在 seed 8 都翻過車——裙身被資料集畫風拉成兩條布帶、胸口裸露,最後靠強化著裝提示詞加換 seed 才修復。
+
+### 7.2 組 B:俯拍床組(俯拍趴臥 · 同 seed 21)
+
+**穆寧雪版**
+
+![穆寧雪 俯拍版](../assets/ref-bed-mu.jpg)
+
+**蘇清寒版**
+
+![蘇清寒 俯拍版](../assets/ref-bed-su.jpg)
+
+蘇版把整個環境中式化了:雕花床頭、中式格柵宮燈(穆版是西式床頭燈),雙腿向後翹起(穆版是直腿趴臥);紫色系(額記 / 唇 / 甲)識別度高,臉也更清楚。代價仍在服裝:蘇版裙身更短更貼體,穆版的裙裝完整度更好。
+
+### 7.3 結論
+
+同底座、同構圖、同 seed,換掉角色 LoRA,變的**不只是臉**:環境風格、服裝完整度、整套配色系統都會跟著變。強度 1.0 時,資料集風格對提示詞的侵蝕是實打實的——連「穿什麼」這種明確指令都會被改寫,這與第 6 節穆寧雪版毛衣滑肩是同一個現象。想要可控的出圖,強度、服裝提示詞的權重和 seed 都要留出試錯餘量。
+
+## 參考文獻 / 尾注
+
+1. Hu, E. J. et al. *LoRA: Low-Rank Adaptation of Large Language Models*. arXiv:2106.09685, 2021. https://arxiv.org/abs/2106.09685 (訪問於 2026-12-07)
+2. CircleStone Labs. *Anima* 模型卡. Hugging Face. https://huggingface.co/circlestone-labs/Anima (訪問於 2026-12-07)
+3. OpenMOSS Team. *MOSS-Image-Base* 模型卡. Hugging Face. https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base (訪問於 2026-12-07)
+4. ModelScope. *DiffSynth-Studio*. GitHub. https://github.com/modelscope/DiffSynth-Studio (訪問於 2026-12-07)
+5. NVIDIA. *Cosmos-Predict2-2B-Text2Image*. Hugging Face. https://huggingface.co/nvidia/Cosmos-Predict2-2B-Text2Image (訪問於 2026-12-07)
