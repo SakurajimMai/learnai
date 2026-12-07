@@ -1,10 +1,10 @@
 # LearnAI
 
-记录 AI 学习与实验的静态网站 — LoRA 是什么、怎么训练,以及每一次真实训练的完整实录。
+记录 AI 学习与实验的静态网站(GitHub Pages + Jekyll,文章用 Markdown 写)。
 
-- 🌐 网站首页:`index.html`(GitHub Pages 发布)
-- 📄 第一篇:MOSS-Image LoRA 训练实录(2026-12-07,Colab G4 + DiffSynth-Studio)
+- 🌐 网站:https://sakurajimmai.github.io/learnai/
+- 📄 第一篇文章:`index.md` —《MOSS-Image LoRA 训练实录》(2026-12-07,Colab G4 + DiffSynth-Studio)
 
-## 本地预览
+## 写法
 
-直接用浏览器打开 `index.html` 即可,无构建步骤。
+每篇文章就是一个 `.md` 文件;首页是 `index.md`,带 Jekyll 头信息(layout / title),推送到 main 分支后 Pages 会自动渲染成网页。
