@@ -4,6 +4,7 @@ title: MOSS-Image LoRA 训练实录
 article: true
 date: 2026-12-07
 tags: [lora, moss-image, training]
+topic: AI 生图
 ---
 
 其他语言:[繁體中文](../zh-Hant/moss-image-lora-training.md) · [English](../en/moss-image-lora-training.md) · [日本語](../ja/moss-image-lora-training.md)

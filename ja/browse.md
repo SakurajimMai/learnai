@@ -5,16 +5,9 @@ title: Browse
 
 ## Browse
 
-タグから全記事を辿れます。
+構造化された次元から記事を探せます。
 
-### #lora
-
-- [MOSS-Image LoRA 学習記録](moss-image-lora-training.md)
-
-### #moss-image
-
-- [MOSS-Image LoRA 学習記録](moss-image-lora-training.md)
-
-### #training
-
-- [MOSS-Image LoRA 学習記録](moss-image-lora-training.md)
+{% assign posts = site.pages | where: "article", true | where: "dir", "/ja/" %}{% assign tagcount = posts | map: "tags" | join: "," | split: "," | uniq | size %}{% assign topiccount = posts | map: "topic" | uniq | size %}{% capture yrs %}{% for p in posts %}{% unless forloop.first %},{% endunless %}{{ p.date | date: "%Y" }}{% endfor %}{% endcapture %}{% assign yearcount = yrs | split: "," | uniq | size %}
+- [Tags](tags.md) — {{ tagcount }} entries
+- [Years](years.md) — {{ yearcount }} entries
+- [Topics](topics.md) — {{ topiccount }} entries

@@ -4,6 +4,7 @@ title: Training a MOSS-Image LoRA - A Full Record
 article: true
 date: 2026-12-07
 tags: [lora, moss-image, training]
+topic: Image Generation
 ---
 
 Other languages: [简体中文](../zh-Hans/moss-image-lora-training.md) · [繁體中文](../zh-Hant/moss-image-lora-training.md) · [日本語](../ja/moss-image-lora-training.md)
