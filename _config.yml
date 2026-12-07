@@ -1,4 +1,4 @@
-theme: jekyll-theme-cayman
+theme: jekyll-theme-minimal
 title: LearnAI
-description: AI 学习与实验记录 — LoRA 是什么、怎么训练,以及每一次真实训练的完整实录
+description: 记录 AI 学习与动手实验的个人站点 — 讲清每个概念是什么、怎么用,并完整记录每一次真实训练的参数、结论和踩过的坑。
 lang: zh-CN
