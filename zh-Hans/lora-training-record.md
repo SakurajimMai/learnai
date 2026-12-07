@@ -17,11 +17,6 @@ topic: AI 生图
 
 **关键词**:LoRA;扩散模型;MOSS-Image;Anima;微调
 
-**目录**
-
-* toc
-{:toc}
-
 > 第一次完整的 LoRA 训练记录:从概念、流程,到本次在 Colab G4 上的全部参数、验证结论和踩过的坑。
 > 训练日期:2026-12-07 | 训练者:Brooks | 工具链:Google Colab CLI + DiffSynth-Studio
 
@@ -278,8 +273,8 @@ LoRA 学到什么,取决于喂它什么数据。本文的实例正好覆盖两�
 
 ## 参考文献 / 尾注
 
-1. Hu, E. J. et al. *LoRA: Low-Rank Adaptation of Large Language Models*. arXiv:2106.09685, 2021. https://arxiv.org/abs/2106.09685 (访问于 2026-12-07)
-2. CircleStone Labs. *Anima* 模型卡. Hugging Face. https://huggingface.co/circlestone-labs/Anima (访问于 2026-12-07)
-3. OpenMOSS Team. *MOSS-Image-Base* 模型卡. Hugging Face. https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base (访问于 2026-12-07)
-4. ModelScope. *DiffSynth-Studio*. GitHub. https://github.com/modelscope/DiffSynth-Studio (访问于 2026-12-07)
-5. NVIDIA. *Cosmos-Predict2-2B-Text2Image*. Hugging Face. https://huggingface.co/nvidia/Cosmos-Predict2-2B-Text2Image (访问于 2026-12-07)
+1. Hu, E. J. et al. *LoRA: Low-Rank Adaptation of Large Language Models*. arXiv:2106.09685, 2021. [https://arxiv.org/abs/2106.09685](https://arxiv.org/abs/2106.09685) (访问于 2026-12-07)
+2. CircleStone Labs. *Anima* 模型卡. Hugging Face. [https://huggingface.co/circlestone-labs/Anima](https://huggingface.co/circlestone-labs/Anima) (访问于 2026-12-07)
+3. OpenMOSS Team. *MOSS-Image-Base* 模型卡. Hugging Face. [https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base](https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base) (访问于 2026-12-07)
+4. ModelScope. *DiffSynth-Studio*. GitHub. [https://github.com/modelscope/DiffSynth-Studio](https://github.com/modelscope/DiffSynth-Studio) (访问于 2026-12-07)
+5. NVIDIA. *Cosmos-Predict2-2B-Text2Image*. Hugging Face. [https://huggingface.co/nvidia/Cosmos-Predict2-2B-Text2Image](https://huggingface.co/nvidia/Cosmos-Predict2-2B-Text2Image) (访问于 2026-12-07)

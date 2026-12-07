@@ -17,11 +17,6 @@ topic: 画像生成
 
 **キーワード**:LoRA;拡散モデル;MOSS-Image;Anima;ファインチューニング
 
-**目次**
-
-* toc
-{:toc}
-
 > 初めての本格的な LoRA 学習の記録:概念、流れ、そして Colab G4 上での今回の全パラメータ、検証結果、落とし穴まで。
 > 学習日:2026-12-07 | 作成者:Brooks | ツールチェーン:Google Colab CLI + DiffSynth-Studio
 
@@ -278,8 +273,8 @@ MOSS の時とは正反対で、学習率を 2e-5 に下げた今回は **最終
 
 ## 参考文献 / 尾注
 
-1. Hu, E. J. et al. *LoRA: Low-Rank Adaptation of Large Language Models*. arXiv:2106.09685, 2021. https://arxiv.org/abs/2106.09685 (2026-12-07 閲覧)
-2. CircleStone Labs. *Anima* モデルカード. Hugging Face. https://huggingface.co/circlestone-labs/Anima (2026-12-07 閲覧)
-3. OpenMOSS Team. *MOSS-Image-Base* モデルカード. Hugging Face. https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base (2026-12-07 閲覧)
-4. ModelScope. *DiffSynth-Studio*. GitHub. https://github.com/modelscope/DiffSynth-Studio (2026-12-07 閲覧)
-5. NVIDIA. *Cosmos-Predict2-2B-Text2Image*. Hugging Face. https://huggingface.co/nvidia/Cosmos-Predict2-2B-Text2Image (2026-12-07 閲覧)
+1. Hu, E. J. et al. *LoRA: Low-Rank Adaptation of Large Language Models*. arXiv:2106.09685, 2021. [https://arxiv.org/abs/2106.09685](https://arxiv.org/abs/2106.09685) (2026-12-07 閲覧)
+2. CircleStone Labs. *Anima* モデルカード. Hugging Face. [https://huggingface.co/circlestone-labs/Anima](https://huggingface.co/circlestone-labs/Anima) (2026-12-07 閲覧)
+3. OpenMOSS Team. *MOSS-Image-Base* モデルカード. Hugging Face. [https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base](https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base) (2026-12-07 閲覧)
+4. ModelScope. *DiffSynth-Studio*. GitHub. [https://github.com/modelscope/DiffSynth-Studio](https://github.com/modelscope/DiffSynth-Studio) (2026-12-07 閲覧)
+5. NVIDIA. *Cosmos-Predict2-2B-Text2Image*. Hugging Face. [https://huggingface.co/nvidia/Cosmos-Predict2-2B-Text2Image](https://huggingface.co/nvidia/Cosmos-Predict2-2B-Text2Image) (2026-12-07 閲覧)

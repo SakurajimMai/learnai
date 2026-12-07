@@ -7,7 +7,7 @@
 <meta name="description" content="{{ site.description }}">
 <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
 </head>
-<body>
+<body{% if page.article %} class="article-page"{% endif %}>
 <header class="site-header">
   <a class="brand" href="{{ '/' | relative_url }}">LearnAI</a>
   <nav>
@@ -17,10 +17,73 @@
     <a href="search.html">Search</a>
   </nav>
 </header>
-<main>
-{% if page.article %}<p class="meta">{{ page.date | date: "%d %b %Y" }}{% if page.tags %} &nbsp;·&nbsp; {% for t in page.tags %}#{{ t }} {% endfor %}{% endif %}</p>
-{% endif %}{{ content }}
+{% if page.article %}
+{%- assign toc_label = "目录" -%}
+{%- if page.url contains "/zh-Hant/" -%}{%- assign toc_label = "目錄" -%}
+{%- elsif page.url contains "/ja/" -%}{%- assign toc_label = "目次" -%}
+{%- elsif page.url contains "/en/" -%}{%- assign toc_label = "Contents" -%}
+{%- endif -%}
+<main class="article-layout">
+  <article class="article-body">
+    <p class="meta">{{ page.date | date: "%d %b %Y" }}{% if page.tags %} &nbsp;·&nbsp; {% for t in page.tags %}#{{ t }} {% endfor %}{% endif %}</p>
+{{ content }}
+  </article>
+  <aside class="article-toc" id="articleToc" aria-label="{{ toc_label }}">
+    <button class="toc-toggle" id="tocToggle" type="button" aria-expanded="true">{{ toc_label }}</button>
+    <nav class="toc-nav" id="tocNav"></nav>
+  </aside>
 </main>
+<script>
+(function () {
+  var body = document.querySelector(".article-body");
+  var nav = document.getElementById("tocNav");
+  var aside = document.getElementById("articleToc");
+  var toggle = document.getElementById("tocToggle");
+  if (!body || !nav || !aside) return;
+  var headings = body.querySelectorAll("h2, h3");
+  if (!headings.length) { aside.style.display = "none"; return; }
+  var list = document.createElement("ul");
+  var links = [];
+  headings.forEach(function (h, i) {
+    if (!h.id) {
+      h.id = "section-" + (i + 1);
+    }
+    var li = document.createElement("li");
+    li.className = h.tagName === "H3" ? "toc-h3" : "toc-h2";
+    var a = document.createElement("a");
+    a.href = "#" + h.id;
+    a.textContent = h.textContent;
+    li.appendChild(a);
+    list.appendChild(li);
+    links.push(a);
+  });
+  nav.appendChild(list);
+  if (toggle) {
+    toggle.addEventListener("click", function () {
+      var open = aside.classList.toggle("open");
+      toggle.setAttribute("aria-expanded", open || window.innerWidth > 900 ? "true" : "false");
+    });
+  }
+  if ("IntersectionObserver" in window) {
+    var current = null;
+    var spy = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          if (current) current.classList.remove("active");
+          var link = nav.querySelector('a[href="#' + e.target.id + '"]');
+          if (link) { link.classList.add("active"); current = link; }
+        }
+      });
+    }, { rootMargin: "-20% 0px -70% 0px" });
+    headings.forEach(function (h) { spy.observe(h); });
+  }
+})();
+</script>
+{% else %}
+<main>
+{{ content }}
+</main>
+{% endif %}
 <footer class="site-footer">LearnAI — AI learning notes, written in Markdown.</footer>
 </body>
 </html>

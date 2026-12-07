@@ -17,11 +17,6 @@ Other languages: [简体中文](../zh-Hans/lora-training-record.md) · [繁體�
 
 **Keywords**:LoRA; diffusion models; MOSS-Image; Anima; fine-tuning
 
-**Contents**
-
-* toc
-{:toc}
-
 > My first complete LoRA training run, recorded in full: the concepts, the process, and every parameter, validation result and pitfall from the session on a Colab G4.
 > Date: 2026-12-07 | Author: Brooks | Toolchain: Google Colab CLI + DiffSynth-Studio
 
@@ -278,8 +273,8 @@ With the same base, composition and seed, swapping the character LoRA changes **
 
 ## References / Endnotes
 
-1. Hu, E. J. et al. *LoRA: Low-Rank Adaptation of Large Language Models*. arXiv:2106.09685, 2021. https://arxiv.org/abs/2106.09685 (accessed 2026-12-07)
-2. CircleStone Labs. *Anima* model card. Hugging Face. https://huggingface.co/circlestone-labs/Anima (accessed 2026-12-07)
-3. OpenMOSS Team. *MOSS-Image-Base* model card. Hugging Face. https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base (accessed 2026-12-07)
-4. ModelScope. *DiffSynth-Studio*. GitHub. https://github.com/modelscope/DiffSynth-Studio (accessed 2026-12-07)
-5. NVIDIA. *Cosmos-Predict2-2B-Text2Image*. Hugging Face. https://huggingface.co/nvidia/Cosmos-Predict2-2B-Text2Image (accessed 2026-12-07)
+1. Hu, E. J. et al. *LoRA: Low-Rank Adaptation of Large Language Models*. arXiv:2106.09685, 2021. [https://arxiv.org/abs/2106.09685](https://arxiv.org/abs/2106.09685) (accessed 2026-12-07)
+2. CircleStone Labs. *Anima* model card. Hugging Face. [https://huggingface.co/circlestone-labs/Anima](https://huggingface.co/circlestone-labs/Anima) (accessed 2026-12-07)
+3. OpenMOSS Team. *MOSS-Image-Base* model card. Hugging Face. [https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base](https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base) (accessed 2026-12-07)
+4. ModelScope. *DiffSynth-Studio*. GitHub. [https://github.com/modelscope/DiffSynth-Studio](https://github.com/modelscope/DiffSynth-Studio) (accessed 2026-12-07)
+5. NVIDIA. *Cosmos-Predict2-2B-Text2Image*. Hugging Face. [https://huggingface.co/nvidia/Cosmos-Predict2-2B-Text2Image](https://huggingface.co/nvidia/Cosmos-Predict2-2B-Text2Image) (accessed 2026-12-07)
