@@ -2,12 +2,25 @@
 layout: default
 title: "LoRA Training Record"
 article: true
+redirect_from:
+  - /en/moss-image-lora-training.html
 date: 2026-12-07
 tags: [lora, moss-image, anima, training]
 topic: Image Generation
 ---
 
-Other languages: [简体中文](../zh-Hans/moss-image-lora-training.md) · [繁體中文](../zh-Hant/moss-image-lora-training.md) · [日本語](../ja/moss-image-lora-training.md)
+Other languages: [简体中文](../zh-Hans/lora-training-record.md) · [繁體中文](../zh-Hant/lora-training-record.md) · [日本語](../ja/lora-training-record.md)
+
+# LoRA Training Record
+
+**Abstract**:This article documents three LoRA training runs completed on a Google Colab G4 on 7 December 2026: a photoreal-leaning character LoRA on the MOSS-Image base, and two anime character LoRAs trained concurrently on the Anima base. All three runs used rank 32, datasets of 196–238 images, 1,960–2,380 total steps and 24–33 minutes each, and produced files of roughly 102–155 MB. Validation showed that which epoch yields the best checkpoint is governed mainly by the learning rate — at 1e-4 the first epoch was best and anatomy degraded steadily afterwards, whereas at 2e-5 the final epoch was best — and that at strength 1.0 a character LoRA systematically rewrites the clothing and environment specified in the prompt. The results support a simple claim: for small-dataset character customisation, LoRA buys reversible, distributable adaptation at roughly one percent of the base model's size.
+
+**Keywords**:LoRA; diffusion models; MOSS-Image; Anima; fine-tuning
+
+**Contents**
+
+* toc
+{:toc}
 
 > My first complete LoRA training run, recorded in full: the concepts, the process, and every parameter, validation result and pitfall from the session on a Colab G4.
 > Date: 2026-12-07 | Author: Brooks | Toolchain: Google Colab CLI + DiffSynth-Studio
@@ -48,6 +61,14 @@ What a LoRA learns depends on what you feed it. The examples in this article cov
 
 So LoRA is not "a stronger fine-tune" — it is a **cheap, reversible, distributable** one, which is why it became the de facto standard in the image-generation community.
 
+The size gap is easier to grasp as a chart: as Figure 1 shows, a LoRA and its base model sit two to three orders of magnitude apart.
+
+<figure>
+  <img src="../assets/fig-size-en.svg" alt="LoRA file size versus base-model size (log scale)">
+  <figcaption>Figure 1. LoRA file size versus base-model size (measured in this article). The vertical axis is logarithmic: the two pairs differ by factors of roughly 40–175, so on a linear scale the LoRA bars would be nearly invisible; actual values are labelled on each bar.</figcaption>
+</figure>
+
+
 ## 2. How to train one (general process)
 
 1. **Prepare a dataset**: collect images of the target character/style (dozens to a few hundred). Quality and consistency matter more than quantity
@@ -77,6 +98,14 @@ The three LoRAs in this article were trained on two base models that are entirel
 - **Common ground**: both must be trained on the **Base** checkpoint, with the text encoder frozen and only the DiT trained; DiffSynth-Studio [4] ships official training examples for both
 - **The format trap is one-sided**: MOSS LoRA files work as-is; Anima LoRAs trained with DiffSynth come out with PEFT key names that ComfyUI cannot load — they must be converted to kohya format first (see Section 6)
 - **One official warning for Anima**: do not train its LLM adapter separately (`llm_adapter_lr=0` in diffusion-pipe) [2] — it has an outsized effect on the output and is easy to damage
+
+
+The measured speed gap between the two generation versions is just as clear (Figure 2): at the same 832×1216, Turbo's 10-step distillation buys roughly 2.6× the speed.
+
+<figure>
+  <img src="../assets/fig-speed-en.svg" alt="Measured generation time for the two Anima versions">
+  <figcaption>Figure 2. Measured generation time for the two Anima generation versions (832×1216, Colab G4, server-side execution time in ComfyUI): Turbo v1.2 (10 steps), 1.79 s; Aesthetic v1.1 (30 steps), 4.64 s.</figcaption>
+</figure>
 
 ## 4. This run: a MOSS-Image LoRA
 
@@ -160,6 +189,21 @@ Switching the base to **Anima-Base v1.0** (trained with DiffSynth's official Ani
 | `mu_ningxue` | [Bantang Xiaofeizhu] "Contract Beast Mu Ningxue", all 238 images | same | 2,380 steps / ~27 min | **epoch-4** |
 
 The opposite of the MOSS run: with the learning rate lowered to 2e-5, **the final epoch was the best, with no overfitting collapse** - whether the last epoch wins depends on the learning rate. Another pitfall: DiffSynth outputs **PEFT format**, which ComfyUI cannot load; it must be converted to **kohya format** first.
+
+
+Lining the three runs up side by side gives a sense of their scale (Figure 3): dataset size, steps and wall time are all in the same range — the base model and the learning rate are the real variables.
+
+<figure>
+  <img src="../assets/fig-training-en.svg" alt="Dataset size, total steps and wall time for the three LoRA runs">
+  <figcaption>Figure 3. Dataset size, total steps and wall time for the three LoRA runs (measured in this article). All three used rank 32, repeat 2 and 5 epochs; the learning rate was 1e-4 for MOSS/leeai and 2e-5 for the two Anima runs. Times are actual wall-clock values (the MOSS figure includes a 1-minute smoke test; the two Anima runs executed concurrently).</figcaption>
+</figure>
+
+Figure 4 draws the selection findings of Sections 4.4 and 6.1 together — note that it is not a measured curve, but a sketch of the visual-inspection conclusions.
+
+<figure>
+  <img src="../assets/fig-epoch-en.svg" alt="Where the best checkpoint falls, by learning rate (qualitative)">
+  <figcaption>Figure 4. Where the best checkpoint falls, as a function of learning rate (qualitative assessment). The vertical axis is the relative structural quality judged by eye under identical prompts and seeds — dimensionless, with no measurement scale, indicating trend only. MOSS (lr 1e-4) peaked at epoch-1 and degraded steadily afterwards (epoch-4, evaluated at strength 0.7, is the hollow point and did not recover); for Anima (lr 2e-5) only epoch-0 and epoch-4 were evaluated (dashed connector), and the final point was best.</figcaption>
+</figure>
 
 ### 6.2 Comparison setup
 

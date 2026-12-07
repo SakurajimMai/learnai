@@ -71,7 +71,29 @@ th, td { border: 1px solid var(--rule); padding: .5em .8em; text-align: left; wh
 th { background: #f6f5f1; font-weight: 600; }
 blockquote { margin: 1.1em 0; padding: .2em 1em; border-left: 3px solid var(--rule); color: var(--muted); }
 hr { border: none; border-top: 1px solid var(--rule); margin: 2.2em 0; }
-img { max-width: 100%; }
+img { max-width: 100%; height: auto; }
+figure { margin: 1.5em 0; }
+figure img { display: block; margin: 0 auto; }
+figcaption {
+  color: var(--muted);
+  font-size: .88rem;
+  line-height: 1.65;
+  text-align: center;
+  margin-top: .55em;
+}
+/* Auto-generated table of contents (kramdown {:toc}) */
+#markdown-toc {
+  background: #f8f7f3;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 1em 1.2em 1em 2.4em;
+  font-size: .93rem;
+  line-height: 1.6;
+}
+#markdown-toc ul { padding-left: 1.25em; margin: .3em 0; }
+#markdown-toc li { margin: .3em 0; }
+#markdown-toc a { text-decoration: none; color: var(--muted); }
+#markdown-toc a:hover { color: var(--ink); text-decoration: underline; }
 #q {
   width: 100%;
   font: inherit;
@@ -93,4 +115,37 @@ img { max-width: 100%; }
   border-top: 1px solid var(--rule);
   color: var(--faint);
   font-size: .85rem;
+}
+
+/* ---------- Responsive: tablet ---------- */
+@media (max-width: 900px) {
+  body { max-width: 94vw; }
+}
+
+/* ---------- Responsive: phones ---------- */
+@media (max-width: 600px) {
+  body {
+    max-width: 100%;
+    padding: 1.6rem 1rem 2.4rem;
+    font-size: 16px;
+    line-height: 1.7;
+  }
+  .site-header {
+    flex-wrap: wrap;
+    gap: .3rem .8rem;
+    margin-bottom: 1.5rem;
+    padding-bottom: .8rem;
+  }
+  .brand { font-size: 1.25rem; }
+  .site-header nav { display: flex; flex-wrap: wrap; gap: .2rem .9rem; }
+  .site-header nav a { margin-left: 0; font-size: .88rem; }
+  h1 { font-size: 1.42rem; }
+  h2 { font-size: 1.18rem; margin-top: 1.6em; }
+  h3 { font-size: 1.02rem; }
+  th, td { padding: .42em .55em; }
+  table { font-size: .88rem; -webkit-overflow-scrolling: touch; }
+  blockquote { padding: .2em .8em; }
+  #markdown-toc { padding: .85em .9em .85em 2em; font-size: .9rem; }
+  figcaption { font-size: .84rem; }
+  pre { padding: .8em; font-size: .92rem; }
 }

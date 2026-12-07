@@ -2,12 +2,25 @@
 layout: default
 title: LoRA 学習記録
 article: true
+redirect_from:
+  - /ja/moss-image-lora-training.html
 date: 2026-12-07
 tags: [lora, moss-image, anima, training]
 topic: 画像生成
 ---
 
-他の言語:[简体中文](../zh-Hans/moss-image-lora-training.md) · [繁體中文](../zh-Hant/moss-image-lora-training.md) · [English](../en/moss-image-lora-training.md)
+他の言語:[简体中文](../zh-Hans/lora-training-record.md) · [繁體中文](../zh-Hant/lora-training-record.md) · [English](../en/lora-training-record.md)
+
+# LoRA 学習記録
+
+**要旨**:本記事は、2026 年 12 月 7 日に Google Colab G4 上で完了した 3 本の LoRA 学習の記録である。1 本は MOSS-Image をベースにした写実寄りのキャラクター LoRA、残る 2 本は Anima をベースに同時実行で学習したアニメキャラクター LoRA である。3 本とも rank 32、データ量 196〜238 枚、総ステップ数 1,960〜2,380、所要時間 24〜33 分、成果物は約 102〜155 MB であった。検証の結果、最良のチェックポイントがどの epoch に現れるかは主に学習率で決まること(1e-4 では最初の epoch が最良で、その後人体構造が崩れ続けたのに対し、2e-5 では最終 epoch が最良)、そして強度 1.0 のキャラクター LoRA はプロンプトで指定した服装や環境を体系的に書き換えることが分かった。小規模データセットによるキャラクター特化において、LoRA はベースモデルの百分の一程度の容量で、可逆かつ配布可能な適応能力を提供する。
+
+**キーワード**:LoRA;拡散モデル;MOSS-Image;Anima;ファインチューニング
+
+**目次**
+
+* toc
+{:toc}
 
 > 初めての本格的な LoRA 学習の記録:概念、流れ、そして Colab G4 上での今回の全パラメータ、検証結果、落とし穴まで。
 > 学習日:2026-12-07 | 作成者:Brooks | ツールチェーン:Google Colab CLI + DiffSynth-Studio
@@ -48,6 +61,14 @@ LoRA が何を学ぶかは、与えるデータで決まる。本記事の実例
 
 つまり LoRA の位置づけは「より強い微調整」ではなく、**安く・可逆で・配布しやすい**微調整である。これが画像生成コミュニティの事実上の標準になった理由だ。
 
+その差は図で見ると分かりやすい。図 1 のように、LoRA 成果物とベースモデルの間には 2〜3 桁の差がある。
+
+<figure>
+  <img src="../assets/fig-size-ja.svg" alt="LoRA 成果物とベースモデルの容量比較(対数スケール)">
+  <figcaption>図 1 LoRA 成果物の容量とベースモデルの容量の比較(本記事の実測)。縦軸は対数スケールである。2 組の値の比は約 40〜175 倍で、線形スケールでは LoRA の棒がほぼ見えなくなるため対数刻度を採用し、棒の上に実測値を記した。</figcaption>
+</figure>
+
+
 ## 2. 学習の流れ(一般的な手順)
 
 1. **データセットを用意する**:対象のキャラクター/画風の画像を集める(数十〜数百枚)。量より質と一貫性が重要です
@@ -77,6 +98,14 @@ LoRA が何を学ぶかは、与えるデータで決まる。本記事の実例
 - **共通点**:どちらも **Base** で学習し、テキストエンコーダを凍結して DiT だけを学習する。DiffSynth-Studio [4] には両方とも公式の学習例がある
 - **形式の落とし穴は片方だけ**:MOSS の LoRA 成果物はそのまま使えるが、Anima を DiffSynth で学習すると PEFT 形式のキー名で出力され、ComfyUI では読み込めないため kohya 形式への変換が必要(6 節参照)
 - **Anima の公式注意**:LLM アダプタを単独で学習させないこと(diffusion-pipe では `llm_adapter_lr=0` に相当)[2]——生成結果への影響が大きすぎて壊しやすいため
+
+
+2 つの生成バージョンの実測速度の差も明瞭である(図 2)。同じ 832×1216 で、Turbo は 10 ステップの蒸留により約 2.6 倍の速度を得ている。
+
+<figure>
+  <img src="../assets/fig-speed-ja.svg" alt="Anima の 2 つの生成バージョンの実測生成時間">
+  <figcaption>図 2 Anima の 2 つの生成バージョンの実測生成時間(832×1216、Colab G4、ComfyUI のサーバ側実行時間):Turbo v1.2(10 ステップ)1.79 秒、Aesthetic v1.1(30 ステップ)4.64 秒。</figcaption>
+</figure>
 
 ## 4. 今回の実録:MOSS-Image LoRA
 
@@ -160,6 +189,21 @@ LoRA が何を学ぶかは、与えるデータで決まる。本記事の実例
 | `mu_ningxue`（穆寧雪） | [半糖小菲猪]『契约兽穆宁雪』238 枚全量 | 同上 | 2,380 steps / 約 27 分 | **epoch-4** |
 
 MOSS の時とは正反対で、学習率を 2e-5 に下げた今回は **最終 epoch が最良で、過学習の崩壊は起きなかった** ——「最終 epoch が最良とは限らない」は学習率次第。もう一つの落とし穴：DiffSynth の出力は **PEFT 形式** で ComfyUI では読み込めず、**kohya 形式への変換** が必要。
+
+
+3 本の学習を並べると規模感が掴める(図 3)。データ量・ステップ数・所要時間は同程度で、変数はベースモデルと学習率である。
+
+<figure>
+  <img src="../assets/fig-training-ja.svg" alt="3 本の LoRA 学習のデータ量、総ステップ数、所要時間の比較">
+  <figcaption>図 3 3 本の LoRA 学習のデータ量、総ステップ数、所要時間の比較(本記事の実測)。3 本とも rank 32、repeat 2、5 epochs で、学習率は MOSS/leeai が 1e-4、Anima の 2 本が 2e-5。所要時間は実測の壁時計時間である(MOSS は 1 分のスモークテストを含み、Anima の 2 本は同時実行)。</figcaption>
+</figure>
+
+図 4 は 4.4 節と本節の選定結果を一枚にまとめたものだが、これは測定曲線ではなく、目視評価の結論を図示したものである点に注意したい。
+
+<figure>
+  <img src="../assets/fig-epoch-ja.svg" alt="最良チェックポイントの位置と学習率の関係(定性評価)">
+  <figcaption>図 4 最良チェックポイントの位置と学習率の関係(定性評価)。縦軸は同一プロンプト・同一 seed での目視による相対的な構造品質で、無次元であり測定目盛りはなく、傾向のみを示す。MOSS(lr 1e-4)は epoch-1 が最良でその後悪化し続けた(epoch-4 は強度 0.7 で評価した白抜きの点で、回復しなかった)。Anima(lr 2e-5)は epoch-0 と epoch-4 の 2 点のみを評価し(破線で接続)、最終点が最良だった。</figcaption>
+</figure>
 
 ### 6.2 比較の条件
 

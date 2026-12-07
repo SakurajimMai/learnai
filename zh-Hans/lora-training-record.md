@@ -2,12 +2,25 @@
 layout: default
 title: LoRA 训练实录
 article: true
+redirect_from:
+  - /zh-Hans/moss-image-lora-training.html
 date: 2026-12-07
 tags: [lora, moss-image, anima, training]
 topic: AI 生图
 ---
 
-其他语言:[繁體中文](../zh-Hant/moss-image-lora-training.md) · [English](../en/moss-image-lora-training.md) · [日本語](../ja/moss-image-lora-training.md)
+其他语言:[繁體中文](../zh-Hant/lora-training-record.md) · [English](../en/lora-training-record.md) · [日本語](../ja/lora-training-record.md)
+
+# LoRA 训练实录
+
+**摘要**:本文记录了 2026 年 12 月 7 日在 Google Colab G4 上完成的三次 LoRA 训练:一次是在 MOSS-Image 底座上训练写实向角色 LoRA,另两次是在 Anima 底座上并发训练动漫角色 LoRA。三次训练统一使用 rank 32,数据量 196–238 张,总步数 1960–2380 步,单次耗时 24–33 分钟,成品体积约 102–155 MB。验证表明:最佳 checkpoint 出现在哪个 epoch 主要取决于学习率——学习率 1e-4 时首个 epoch 最好、其后人体结构持续崩坏,2e-5 时则末 epoch 最好;同时,角色 LoRA 在强度 1.0 时会系统性改写提示词中的服装与环境。结果支持这样的判断:在小数据集的角色定制任务上,LoRA 以底座百分之一量级的体积代价,换来了可逆、可分发的适配能力。
+
+**关键词**:LoRA;扩散模型;MOSS-Image;Anima;微调
+
+**目录**
+
+* toc
+{:toc}
 
 > 第一次完整的 LoRA 训练记录:从概念、流程,到本次在 Colab G4 上的全部参数、验证结论和踩过的坑。
 > 训练日期:2026-12-07 | 训练者:Brooks | 工具链:Google Colab CLI + DiffSynth-Studio
@@ -48,6 +61,14 @@ LoRA 学到什么,取决于喂它什么数据。本文的实例正好覆盖两�
 
 所以 LoRA 的定位不是"更强的微调",而是**便宜、可逆、可分发**的微调——这也是它成为生图社区事实标准的原因。
 
+两者的体积差距有多大,看图更直观:如图 1 所示,LoRA 成品与底座之间隔着两到三个数量级。
+
+<figure>
+  <img src="../assets/fig-size-zh-Hans.svg" alt="LoRA 成品与底座体积对比(对数刻度)">
+  <figcaption>图 1 LoRA 成品体积与底座体积的对比(本文实测)。纵轴为对数刻度——两组数值相差约 40–175 倍,线性刻度下小体积的 LoRA 柱几乎不可见,故采用对数刻度,并在柱顶标注实际值。</figcaption>
+</figure>
+
+
 ## 2. 怎么训练(通用流程)
 
 1. **准备数据集**:收集目标角色/风格的图片(几十到几百张),质量和一致性比数量重要
@@ -77,6 +98,14 @@ LoRA 学到什么,取决于喂它什么数据。本文的实例正好覆盖两�
 - **共同点**:两者都要在 **Base** 上训、冻结文本编码器、只训 DiT;DiffSynth-Studio [4] 对两者都有官方训练示例
 - **格式坑只在一边**:MOSS 的 LoRA 产物可直接使用;Anima 经 DiffSynth 训出的 LoRA 是 PEFT 键名,ComfyUI 不认,必须转成 kohya 格式(见第 6 节)
 - **Anima 的一条官方提醒**:不要单独训它的 LLM adapter(在 diffusion-pipe 里对应 `llm_adapter_lr=0`)[2]——它对成图影响过大,容易训坏
+
+
+两个出图版本的实测速度差距同样明显(图 2):同为 832×1216,Turbo 用 10 步蒸馏换来了约 2.6 倍的速度。
+
+<figure>
+  <img src="../assets/fig-speed-zh-Hans.svg" alt="Anima 两个出图版本的实测生成耗时">
+  <figcaption>图 2 Anima 两个出图版本的实测生成耗时(832×1216,Colab G4,ComfyUI 服务端执行时间):Turbo v1.2(10 步)1.79 秒,Aesthetic v1.1(30 步)4.64 秒。</figcaption>
+</figure>
 
 ## 4. 本次实录:MOSS-Image 人妻实化 LoRA
 
@@ -160,6 +189,21 @@ LoRA 学到什么,取决于喂它什么数据。本文的实例正好覆盖两�
 | `mu_ningxue`(穆宁雪) | [半糖小菲猪]《契约兽穆宁雪》238 张全量 | 同上 | 2380 步 / 约 27 分钟 | **epoch-4 最好** |
 
 和 MOSS 那次正好相反:这次学习率压到 2e-5,**末轮反而最好、没有过拟合崩坏** —— "不是最后一个 epoch 就最好"要看学习率。另一个坑:DiffSynth 输出的是 **PEFT 格式**,ComfyUI 加载无效,必须先转成 **kohya 格式**。
+
+
+把三次训练并排放在一起,规模感就很清楚了(图 3):数据量、步数、耗时都在同一量级,底座和学习率才是真正的变量。
+
+<figure>
+  <img src="../assets/fig-training-zh-Hans.svg" alt="三次 LoRA 训练的数据量、总步数与耗时对比">
+  <figcaption>图 3 三次 LoRA 训练的数据量、总步数与耗时对比(本文实测)。三次训练的 rank 均为 32、repeat 均为 2、epochs 均为 5;学习率 MOSS/leeai 为 1e-4,Anima 两次为 2e-5。耗时为实际墙钟时间(MOSS 含 1 分钟冒烟测试;Anima 两次为并发运行)。</figcaption>
+</figure>
+
+图 4 则把第 4.4 节与本节的选优结论画到了一起——注意它不是测量曲线,而是目检结论的示意。
+
+<figure>
+  <img src="../assets/fig-epoch-zh-Hans.svg" alt="最佳 checkpoint 位置随学习率的变化(定性评估)">
+  <figcaption>图 4 最佳 checkpoint 位置随学习率的变化(定性评估)。纵轴为相同提示词、相同 seed 下目检得到的相对结构质量,无量纲、无测量刻度,仅表示趋势:MOSS(lr 1e-4)在 epoch-1 最好,其后持续变差(epoch-4 在强度 0.7 下评估,为空心点,仍未恢复);Anima(lr 2e-5)只评估了 epoch-0 与 epoch-4 两点(虚线连接),末点最好。</figcaption>
+</figure>
 
 ### 6.2 对比设置
 
