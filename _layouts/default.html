@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% if page.title %}{{ page.title }} · {% endif %}LearnAI</title>
+<meta name="description" content="{{ site.description }}">
+<link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="{{ '/' | relative_url }}">LearnAI</a>
+  <nav>
+    <a href="index.html">Writing</a>
+    <a href="browse.html">Browse</a>
+    <a href="about.html">About</a>
+  </nav>
+</header>
+<main>
+{% if page.article %}<p class="meta">{{ page.date | date: "%d %b %Y" }}{% if page.tags %} &nbsp;·&nbsp; {% for t in page.tags %}#{{ t }} {% endfor %}{% endif %}</p>
+{% endif %}{{ content }}
+</main>
+<footer class="site-footer">LearnAI — AI learning notes, written in Markdown.</footer>
+</body>
+</html>

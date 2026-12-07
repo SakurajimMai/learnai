@@ -1,6 +1,9 @@
 ---
 layout: default
 title: MOSS-Image LoRA 訓練實錄
+article: true
+date: 2026-12-07
+tags: [lora, moss-image, training]
 ---
 
 其他語言:[简体中文](../zh-Hans/moss-image-lora-training.md) · [English](../en/moss-image-lora-training.md) · [日本語](../ja/moss-image-lora-training.md)

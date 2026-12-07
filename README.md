@@ -1,6 +1,6 @@
 # LearnAI
 
-记录 AI 学习与实验的静态网站(GitHub Pages + Jekyll,全部用 Markdown 写)。
+记录 AI 学习与实验的静态网站(GitHub Pages + Jekyll,全部用 Markdown 写)。版式采用 [Tiny](https://tiny.otherthings.in/) 的形式:极简、内容为先 —— 首页是 Welcome 简介 + 按日期排列的文章清单(日期 · 标题 · #标签),外加 Browse(按标签浏览)和 About 两页;布局与样式由仓库内的 `_layouts/default.html` 和 `assets/css/style.css` 提供,不使用 Jekyll 主题。
 
 - 🌐 网站:https://sakurajimmai.github.io/learnai/
 

@@ -3,10 +3,16 @@ layout: default
 title: LearnAI
 ---
 
+## Welcome
+
+**LearnAI** 是一個極簡的、以內容為先的 AI 學習筆記站,為認真做記錄的人設計。
+
+在這裡只講一件事:一個概念,或一次真實實驗 —— 是什麼、怎麼做、參數、結果和踩過的坑。去 [Browse](browse.md) 按標籤逛逛,或讀讀 [About](about.md)。
+
+## Writing
+
+{% assign posts = site.pages | where: "article", true | sort: "date" | reverse %}{% for p in posts %}{% if p.dir == "/zh-Hant/" %}- {{ p.date | date: "%d %b %Y" }} · [{{ p.title }}]({{ p.url | relative_url }}) · {% for t in p.tags %}#{{ t }} {% endfor %}
+{% endif %}{% endfor %}
+[全部文章 →](index.html) · [Browse 目錄 →](browse.md)
+
 [簡體中文](../zh-Hans/) · [繁體中文](../zh-Hant/) · [English](../en/) · [日本語](../ja/)
-
-這裡是我的 AI 學習筆記站。每篇文章只講一件事:一個概念,或一次真實實驗 —— 是什麼、怎麼做、用了什麼參數、結果如何、踩了什麼坑,都寫清楚。
-
-## 文章
-
-- [MOSS-Image LoRA 訓練實錄](moss-image-lora-training.md) — 2026-12-07 · LoRA 是什麼、如何訓練;在 Colab G4 上用 MOSS-Image-Base 完成第一次完整訓練,對比 5 個 checkpoint 選出最佳版本,並記錄人體畸變問題的根源和改進方案

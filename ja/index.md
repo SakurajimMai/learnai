@@ -3,10 +3,16 @@ layout: default
 title: LearnAI
 ---
 
+## Welcome
+
+**LearnAI** は、AI の学習と実験の記録のために作られた、ミニマルでコンテンツ第一のノートサイトです。
+
+記事ごとにテーマは1つだけ ―― 1つの概念、あるいは1回の実際の実験について、それが何か、どうやるか、パラメータ、結果、そして落とし穴まで書きます。[Browse](browse.md) でタグから辿るか、[About](about.md) をご覧ください。
+
+## Writing
+
+{% assign posts = site.pages | where: "article", true | sort: "date" | reverse %}{% for p in posts %}{% if p.dir == "/ja/" %}- {{ p.date | date: "%d %b %Y" }} · [{{ p.title }}]({{ p.url | relative_url }}) · {% for t in p.tags %}#{{ t }} {% endfor %}
+{% endif %}{% endfor %}
+[全記事 →](index.html) · [Browse ディレクトリ →](browse.md)
+
 [简体中文](../zh-Hans/) · [繁體中文](../zh-Hant/) · [English](../en/) · [日本語](../ja/)
-
-ここは私のAI学習ノートです。記事ごとにテーマは1つだけ ―― 1つの概念、あるいは1回の実際の実験について、それが何か、どうやるか、使ったパラメータ、結果、そして落とし穴まで書きます。
-
-## 記事
-
-- [MOSS-Image LoRA 学習記録](moss-image-lora-training.md) — 2026-12-07 · LoRAとは何か、どう学習させるか。Colab G4 上で MOSS-Image-Base を使い、初めての本格的な学習を最後まで実行。5つのチェックポイントを比較して最良のものを選び、人体の歪みの根本原因と改善策も記録

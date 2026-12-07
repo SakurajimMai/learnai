@@ -1,0 +1,81 @@
+/* LearnAI — Tiny-inspired minimal editorial style */
+:root {
+  --ink: #1c1c1a;
+  --muted: #75756e;
+  --faint: #a9a9a0;
+  --accent: #b3541e;
+  --rule: #e7e5df;
+  --bg: #fdfdfb;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0 auto;
+  max-width: 660px;
+  padding: 2.5rem 1.25rem 3rem;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans", "Microsoft YaHei", sans-serif;
+  font-size: 17px;
+  line-height: 1.75;
+}
+.site-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 2.2rem;
+}
+.brand {
+  font-family: Georgia, "Times New Roman", "Songti SC", serif;
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+  letter-spacing: .2px;
+}
+.site-header nav a {
+  color: var(--muted);
+  text-decoration: none;
+  margin-left: 1.1rem;
+  font-size: .92rem;
+}
+.site-header nav a:hover { color: var(--ink); }
+h1, h2, h3 {
+  font-family: Georgia, "Times New Roman", "Songti SC", serif;
+  line-height: 1.35;
+  margin: 1.9em 0 .7em;
+}
+h1 { font-size: 1.7rem; }
+h2 { font-size: 1.32rem; }
+h3 { font-size: 1.08rem; }
+p { margin: .85em 0; }
+a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--faint); }
+a:hover { text-decoration-color: var(--ink); }
+ul, ol { padding-left: 1.4em; }
+li { margin: .45em 0; }
+.meta { color: var(--muted); font-size: .9rem; margin-bottom: -.4em; }
+code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: .86em;
+  background: #f2f1ec;
+  border-radius: 4px;
+  padding: .1em .38em;
+  word-break: break-all;
+}
+pre { background: #f2f1ec; border-radius: 8px; padding: 1em; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+table { border-collapse: collapse; width: 100%; margin: 1.1em 0; font-size: .94rem; display: block; overflow-x: auto; }
+th, td { border: 1px solid var(--rule); padding: .5em .8em; text-align: left; white-space: nowrap; }
+th { background: #f6f5f1; font-weight: 600; }
+blockquote { margin: 1.1em 0; padding: .2em 1em; border-left: 3px solid var(--rule); color: var(--muted); }
+hr { border: none; border-top: 1px solid var(--rule); margin: 2.2em 0; }
+img { max-width: 100%; }
+.site-footer {
+  margin-top: 3.5rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--rule);
+  color: var(--faint);
+  font-size: .85rem;
+}
