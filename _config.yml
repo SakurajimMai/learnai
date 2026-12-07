@@ -1,4 +1,4 @@
 theme: jekyll-theme-minimal
 title: LearnAI
-description: 记录 AI 学习与动手实验的个人站点 — 讲清每个概念是什么、怎么用,并完整记录每一次真实训练的参数、结论和踩过的坑。
-lang: zh-CN
+description: A personal notebook on AI learning and hands-on experiments - what each concept is, how to use it, and full records of real training runs, parameters, results and pitfalls.
+lang: en

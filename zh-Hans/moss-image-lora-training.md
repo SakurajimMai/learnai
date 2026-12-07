@@ -3,6 +3,8 @@ layout: default
 title: MOSS-Image LoRA 训练实录
 ---
 
+其他语言:[繁體中文](../zh-Hant/moss-image-lora-training.md) · [English](../en/moss-image-lora-training.md) · [日本語](../ja/moss-image-lora-training.md)
+
 > 第一次完整的 LoRA 训练记录:从概念、流程,到本次在 Colab G4 上的全部参数、验证结论和踩过的坑。
 > 训练日期:2026-12-07 | 训练者:Brooks | 工具链:Google Colab CLI + DiffSynth-Studio
 
