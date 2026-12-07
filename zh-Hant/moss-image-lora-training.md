@@ -1,9 +1,9 @@
 ---
 layout: default
-title: MOSS-Image LoRA 訓練實錄
+title: LoRA 訓練實錄：MOSS-Image 與 Anima 的訓練與對比
 article: true
 date: 2026-12-07
-tags: [lora, moss-image, training]
+tags: [lora, moss-image, anima, training]
 topic: AI 生圖
 ---
 
@@ -110,3 +110,55 @@ topic: AI 生圖
 - MOSS-Image 官方倉庫:OpenMOSS-Team/MOSS-Image(Base 訓練 / SFT 推理)
 - DiffSynth-Studio:ModelScope 出品的擴散模型訓練/推理框架
 - Civitai MOSS Image 生態頁:civitai.com/ecosystems/moss-image
+
+## 6. 續篇:Anima 的兩個 LoRA 與學姐六方對比
+
+### 6.1 同一天又訓了兩個 Anima LoRA
+
+換底座到 **Anima-Base v1.0**(DiffSynth 官方 Anima 範例訓練,ComfyUI 出圖),在同一台 G4 上**兩個訓練並發**跑(峰值顯存才 38/96 GB):
+
+| LoRA | 數據集 | 參數 | 步數/耗時 | 選優結論 |
+|---|---|---|---|---|
+| `su_qinghan`(蘇清寒) | [XXAO]《清冷師尊 - 蘇清寒》196 張(封面帶標題字,排除) | rank 32、lr 2e-5、repeat 2 × 5 epochs | 1960 步 / 約 24 分鐘 | **epoch-4 最好** |
+| `mu_ningxue`(穆寧雪) | [半糖小菲豬]《契約獸穆寧雪》238 張全量 | 同上 | 2380 步 / 約 27 分鐘 | **epoch-4 最好** |
+
+和 MOSS 那次正好相反:這次學習率壓到 2e-5,**末輪反而最好、沒有過擬合崩壞** —— 「不是最後一個 epoch 就最好」要看學習率。另一個坑:DiffSynth 輸出的是 **PEFT 格式**,ComfyUI 載入無效,必須先轉成 **kohya 格式**。
+
+### 6.2 對比設置
+
+同一個「學姐」場景把手頭所有 LoRA 拉出來比:**圖書館、奶油色針織毛衣、格紋長裙、抱著一摞書**,seed 統一 0;MOSS 用自然語言提示詞(50 步 / CFG 3),Anima 用標籤式提示詞(30 步 / CFG 4 / er_sde)。角色 LoRA 的版本裡,人物換成對應角色,服裝和場景不變。
+
+### 6.3 對比圖
+
+**① MOSS + leeai_renqi(原樣圖,本文主角)**
+
+![MOSS + leeai LoRA 學姐](../assets/senpai-moss-lora.jpg)
+
+**② MOSS 無 LoRA**
+
+![MOSS 無 LoRA 學姐](../assets/senpai-moss-base.jpg)
+
+**③ Anima 無 LoRA**
+
+![Anima 無 LoRA 學姐](../assets/senpai-anima-base.jpg)
+
+**④ Anima + bantan 太妃糖畫風 LoRA(0.95)**
+
+![Anima + bantan 學姐](../assets/senpai-bantan.jpg)
+
+**⑤ Anima + su_qinghan(1.0)**
+
+![Anima + 蘇清寒 學姐](../assets/senpai-su.jpg)
+
+**⑥ Anima + mu_ningxue(1.0)**
+
+![Anima + 穆寧雪 學姐](../assets/senpai-mu.jpg)
+
+### 6.4 結論
+
+- **leeai LoRA 的作用一目了然**(① vs ②):沒有它,MOSS 是扁平乾淨的動畫風;掛上後被拉向寫實厚重 —— 寫實味來自 LoRA,不是底座
+- **底座起點不同**(② vs ③):Anima 裸底座就更成熟、更厚塗精緻,這類題材起點更高
+- **bantan 是純畫風 LoRA**(④):人不換、質感全換 —— 油亮、霧氣、暗調,畫風位移最大
+- **角色 LoRA 侵入性有別**(⑤ vs ⑥):蘇清寒版換了人但服裝場景守得住;穆寧雪版最「霸道」,連日常毛衣都被它的數據集畫風拽成滑肩低胸 —— 同樣 1.0 強度,數據集風格越強勢,越會改寫提示詞
+
+一句話:**要日常乾淨選 Anima 裸底座或蘇清寒版,要質感選 bantan,要角色味最濃選穆寧雪版,leeai 則是唯一往寫實方向走的。**

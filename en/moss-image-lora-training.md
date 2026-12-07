@@ -1,9 +1,9 @@
 ---
 layout: default
-title: Training a MOSS-Image LoRA - A Full Record
+title: LoRA Training Records: MOSS-Image and Anima, Trained and Compared
 article: true
 date: 2026-12-07
-tags: [lora, moss-image, training]
+tags: [lora, moss-image, anima, training]
 topic: Image Generation
 ---
 
@@ -110,3 +110,55 @@ Using the same prompt and seed, I compared epoch-1/2/3 (strength 1.0) and epoch-
 - MOSS-Image official repo: OpenMOSS-Team/MOSS-Image (train on Base, infer on SFT)
 - DiffSynth-Studio: ModelScope's diffusion training/inference framework
 - Civitai MOSS Image ecosystem page: civitai.com/ecosystems/moss-image
+
+## 6. Sequel: Two Anima LoRAs and a Six-Way Senpai Comparison
+
+### 6.1 Two more LoRAs, this time on Anima
+
+Switching the base to **Anima-Base v1.0** (trained with DiffSynth's official Anima example, inference in ComfyUI), **two trainings ran concurrently** on the same G4 (peak VRAM only 38/96 GB):
+
+| LoRA | Dataset | Settings | Steps / time | Best checkpoint |
+|---|---|---|---|---|
+| `su_qinghan` | [XXAO] "Qingleng Shizun - Su Qinghan", 196 images (cover excluded - it carries title text) | rank 32, lr 2e-5, repeat 2 × 5 epochs | 1,960 steps / ~24 min | **epoch-4** |
+| `mu_ningxue` | [Bantang Xiaofeizhu] "Contract Beast Mu Ningxue", all 238 images | same | 2,380 steps / ~27 min | **epoch-4** |
+
+The opposite of the MOSS run: with the learning rate lowered to 2e-5, **the final epoch was the best, with no overfitting collapse** - whether the last epoch wins depends on the learning rate. Another pitfall: DiffSynth outputs **PEFT format**, which ComfyUI cannot load; it must be converted to **kohya format** first.
+
+### 6.2 Comparison setup
+
+One "senpai" scene, every LoRA at hand: **library, cream knit sweater, plaid long skirt, holding a stack of books**, seed 0 throughout; MOSS with a natural-language prompt (50 steps / CFG 3), Anima with a tag-style prompt (30 steps / CFG 4 / er_sde). In the character-LoRA versions the person becomes that character while outfit and scene stay fixed.
+
+### 6.3 The comparison
+
+**1. MOSS + leeai_renqi (the original, this article's subject)**
+
+![Senpai with MOSS + leeai LoRA](../assets/senpai-moss-lora.jpg)
+
+**2. MOSS, no LoRA**
+
+![Senpai with bare MOSS](../assets/senpai-moss-base.jpg)
+
+**3. Anima, no LoRA**
+
+![Senpai with bare Anima](../assets/senpai-anima-base.jpg)
+
+**4. Anima + bantan taffy-style LoRA (0.95)**
+
+![Senpai with Anima + bantan](../assets/senpai-bantan.jpg)
+
+**5. Anima + su_qinghan (1.0)**
+
+![Senpai with Anima + Su Qinghan](../assets/senpai-su.jpg)
+
+**6. Anima + mu_ningxue (1.0)**
+
+![Senpai with Anima + Mu Ningxue](../assets/senpai-mu.jpg)
+
+### 6.4 Conclusions
+
+- **What the leeai LoRA does is obvious** (1 vs 2): without it MOSS is flat, clean anime style; with it, the image is pulled toward heavy photorealism - the realism comes from the LoRA, not the base
+- **Different starting points** (2 vs 3): bare Anima is already more mature and more richly painted; for this subject it starts ahead
+- **bantan is a pure style LoRA** (4): same person, entirely different texture - gloss, haze, a moody dark library; the largest style shift of the six
+- **Character LoRAs differ in invasiveness** (5 vs 6): Su Qinghan's version swaps the person but keeps outfit and scene; Mu Ningxue's is the most dominant - its dataset style even rewrites the plain sweater into an off-shoulder, low-cut look. At the same strength 1.0, the stronger the dataset's style, the more it overrides the prompt
+
+In one line: **for clean everyday scenes pick bare Anima or the Su version; for texture pick bantan; for the strongest character flavor pick Mu Ningxue; leeai is the only one that walks toward photorealism.**

@@ -1,9 +1,9 @@
 ---
 layout: default
-title: MOSS-Image LoRA 学習記録
+title: LoRA 学習記録：MOSS-Image と Anima の学習と比較
 article: true
 date: 2026-12-07
-tags: [lora, moss-image, training]
+tags: [lora, moss-image, anima, training]
 topic: 画像生成
 ---
 
@@ -110,3 +110,55 @@ topic: 画像生成
 - MOSS-Image 公式リポジトリ:OpenMOSS-Team/MOSS-Image(Base で学習 / SFT で推論)
 - DiffSynth-Studio:ModelScope による拡散モデルの学習/推論フレームワーク
 - Civitai MOSS Image エコシステムページ:civitai.com/ecosystems/moss-image
+
+## 6. 続編：Anima の LoRA 2 本とセンパイ 6 者比較
+
+### 6.1 同じ日に Anima でも 2 本学習した
+
+ベースを **Anima-Base v1.0** に替えて（学習は DiffSynth 公式 Anima 例、推論は ComfyUI）、同じ G4 上で **2 つの学習を同時実行**（ピーク VRAM は 38/96 GB のみ）：
+
+| LoRA | データセット | 設定 | ステップ数 / 時間 | 最良チェックポイント |
+|---|---|---|---|---|
+| `su_qinghan`（蘇清寒） | [XXAO]『清冷師尊 - 蘇清寒』196 枚（タイトル文字入りの表紙を除外） | rank 32、lr 2e-5、repeat 2 × 5 epochs | 1,960 steps / 約 24 分 | **epoch-4** |
+| `mu_ningxue`（穆寧雪） | [半糖小菲猪]『契约兽穆宁雪』238 枚全量 | 同上 | 2,380 steps / 約 27 分 | **epoch-4** |
+
+MOSS の時とは正反対で、学習率を 2e-5 に下げた今回は **最終 epoch が最良で、過学習の崩壊は起きなかった** ——「最終 epoch が最良とは限らない」は学習率次第。もう一つの落とし穴：DiffSynth の出力は **PEFT 形式** で ComfyUI では読み込めず、**kohya 形式への変換** が必要。
+
+### 6.2 比較の条件
+
+「センパイ」の同一シーンで手持ちの LoRA を総当たり：**図書館、クリーム色のニットセーター、チェックのロングスカート、本を抱える**、seed は全て 0。MOSS は自然言語プロンプト（50 steps / CFG 3）、Anima はタグ式プロンプト（30 steps / CFG 4 / er_sde）。キャラクター LoRA 版では人物だけがそのキャラクターに替わり、服装と場面は固定。
+
+### 6.3 比較画像
+
+**① MOSS + leeai_renqi（原画、本記事の主役）**
+
+![MOSS + leeai LoRA のセンパイ](../assets/senpai-moss-lora.jpg)
+
+**② MOSS（LoRA なし）**
+
+![素の MOSS のセンパイ](../assets/senpai-moss-base.jpg)
+
+**③ Anima（LoRA なし）**
+
+![素の Anima のセンパイ](../assets/senpai-anima-base.jpg)
+
+**④ Anima + bantan タフィー画風 LoRA（0.95）**
+
+![Anima + bantan のセンパイ](../assets/senpai-bantan.jpg)
+
+**⑤ Anima + su_qinghan（1.0）**
+
+![Anima + 蘇清寒のセンパイ](../assets/senpai-su.jpg)
+
+**⑥ Anima + mu_ningxue（1.0）**
+
+![Anima + 穆寧雪のセンパイ](../assets/senpai-mu.jpg)
+
+### 6.4 結論
+
+- **leeai LoRA の効果は一目瞭然**（① vs ②）：無しでは MOSS はフラットで清潔なアニメ調、付けると写実寄りの重厚さに引っ張られる —— 写実味はベースではなく LoRA 由来
+- **ベースの出発点が違う**（② vs ③）：素の Anima の方がすでに成熟して厚塗り寄りで、この題材ではスタート地点が高い
+- **bantan は純粋な画風 LoRA**（④）：人物は同じで質感だけが全替わり —— ツヤ、靄、暗い図書館。6 枚の中で画風の移動量が最大
+- **キャラクター LoRA の侵入度はそれぞれ**（⑤ vs ⑥）：蘇清寒版は人物が替わっても服装と場面を守る。穆寧雪版は最も「強引」で、普通のセーターまでデータセットの画風に引きずられてオフショルダーの深い胸元に書き換えられた —— 同じ強度 1.0 でも、データセットの画風が強いほどプロンプトを上書きする
+
+一言で：**日常的で清潔な絵なら素の Anima か蘇清寒版、質感なら bantan、キャラクター味最濃なら穆寧雪版、leeai は唯一写実方向へ歩く LoRA。**
