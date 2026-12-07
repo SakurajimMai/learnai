@@ -1,0 +1,4 @@
+---
+layout: null
+---
+[{% assign posts = site.pages | where: "article", true | where: "dir", "/zh-Hans/" | sort: "date" | reverse %}{% for p in posts %}{"title": {{ p.title | jsonify }}, "url": {{ p.url | relative_url | jsonify }}, "date": "{{ p.date | date: '%d %b %Y' }}", "tags": {{ p.tags | jsonify }}, "topic": {{ p.topic | jsonify }}, "content": {{ p.content | strip_html | strip_newlines | jsonify }}}{% unless forloop.last %}, {% endunless %}{% endfor %}]
