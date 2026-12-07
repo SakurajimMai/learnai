@@ -6,6 +6,15 @@
 <title>{% if page.title %}{{ page.title }} · {% endif %}LearnAI</title>
 <meta name="description" content="{{ site.description }}">
 <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
+{% if page.article %}
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] },
+  options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+{% endif %}
 </head>
 <body{% if page.article %} class="article-page"{% endif %}>
 <header class="site-header">

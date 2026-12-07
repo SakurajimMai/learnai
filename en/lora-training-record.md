@@ -26,12 +26,30 @@ Other languages: [简体中文](../zh-Hans/lora-training-record.md) · [繁體�
 
 ### 1.1 The principle: freeze the base weights, learn a low-rank delta
 
-LoRA (Low-Rank Adaptation) was proposed by Hu et al. in 2021 [1]. The problem it solves: full fine-tuning updates every weight of a large model — expensive to train, and the result is another full-size model. LoRA starts from an observation: **the weight change ΔW needed to adapt to a new task is itself "low-rank"**, so it can be approximated by the product of two small matrices:
+LoRA (Low-Rank Adaptation) was proposed by Hu et al. in 2021 <sup><a href="#ref-1">[1]</a></sup>. The problem it solves: full fine-tuning updates every weight of a large model — expensive to train, and the result is another full-size model. LoRA starts from an observation: **the weight change ΔW needed to adapt to a new task is itself "low-rank"**, so it can be approximated by the product of two small matrices:
 
 - The original weights W stay **frozen** and are never updated
 - A side branch is attached in parallel: ΔW = B·A. A first projects down to `rank` dimensions, B projects back up; the rank is far smaller than the original matrix dimensions (all three LoRAs in this article use rank 32)
 - Training updates only A and B; the effective weight is W + (alpha / rank)·ΔW, where **alpha** is a scaling factor
 - At load time there are two options: **merge** ΔW back into W (no extra inference latency), or keep it as a separate **side-loaded** file whose strength can be adjusted live and removed at any time — the image-generation ecosystem uses the latter
+
+Written as formulas, the low-rank decomposition is Eq. (1) (where d and k are the dimensions of the original weight matrix and r is the LoRA rank):
+
+<div class="eq"><span class="eq-math">&#92;[ &#92;Delta W = BA,&#92;quad W &#92;in &#92;mathbb{R}^{d &#92;times k},&#92;; B &#92;in &#92;mathbb{R}^{d &#92;times r},&#92;; A &#92;in &#92;mathbb{R}^{r &#92;times k},&#92;; r &#92;ll &#92;min(d,&#92;, k) &#92;]</span><span class="eq-num">(1)</span></div>
+
+One layer's forward pass with the LoRA branch is Eq. (2) — x is the layer's input, h its output, and the α/r factor is exactly where the inference-time strength knob comes from:
+
+<div class="eq"><span class="eq-math">&#92;[ h = Wx + &#92;frac{&#92;alpha}{r}&#92;, BAx &#92;]</span><span class="eq-num">(2)</span></div>
+
+Eq. (2) also yields the parameter counts: full fine-tuning updates dk parameters, a LoRA trains only r(d + k), the two sides of Eq. (3):
+
+<div class="eq"><span class="eq-math">&#92;[ N&#95;{&#92;mathrm{full}} = dk, &#92;qquad N&#95;{&#92;mathrm{LoRA}} = r(d + k) &#92;]</span><span class="eq-num">(3)</span></div>
+
+A concrete number: with d = k = 1024 and r = 32, Eq. (3) gives a LoRA parameter count of about 6.25% of the full one. Note that this is an **illustrative example**, meant only to fix the order of magnitude — not the actual dimensions of any model in this article; for the real models, see the delivered file sizes in Figure 1.
+
+Finally, merging the delta back into the original weights at inference time gives W′ as in Eq. (4) — the same shape as an ordinary weight, with no added inference latency; leaving it side-loaded instead keeps the live strength knob and the option to detach it at any time, which is what the image-generation workflow in this article uses:
+
+<div class="eq"><span class="eq-math">&#92;[ W' = W + &#92;frac{&#92;alpha}{r}&#92;, BA &#92;]</span><span class="eq-num">(4)</span></div>
 
 In one sentence: the base model is the artist; the LoRA is a reference sheet you hand them — same artist, new reference material.
 
@@ -46,6 +64,8 @@ What a LoRA learns depends on what you feed it. The examples in this article cov
 
 ### 1.3 Why LoRA instead of full fine-tuning
 
+<p class="table-caption">Table 1. Full fine-tuning vs. LoRA</p>
+
 | | Full fine-tuning | LoRA |
 |---|---|---|
 | Trainable parameters | Every weight of the base (billions) | Only the two small A and B matrices |
@@ -54,13 +74,13 @@ What a LoRA learns depends on what you feed it. The examples in this article cov
 | Damage to the base | Risk of catastrophic forgetting: learn the new, lose some of the old | Base weights frozen; remove the LoRA and the model is exactly as before |
 | Sharing and stacking | One model, one huge file | Small files are easy to share (Civitai hosts a large LoRA ecosystem) and several can be stacked |
 
-So LoRA is not "a stronger fine-tune" — it is a **cheap, reversible, distributable** one, which is why it became the de facto standard in the image-generation community.
+As Table 1 shows, LoRA is not "a stronger fine-tune" — it is a **cheap, reversible, distributable** one, which is why it became the de facto standard in the image-generation community.
 
 The size gap is easier to grasp as a chart: as Figure 1 shows, a LoRA and its base model sit two to three orders of magnitude apart.
 
 <figure>
   <img src="../assets/fig-size-en.svg" alt="LoRA file size versus base-model size (log scale)">
-  <figcaption>Figure 1. LoRA file size versus base-model size (measured in this article). The vertical axis is logarithmic: the two pairs differ by factors of roughly 40–175, so on a linear scale the LoRA bars would be nearly invisible; actual values are labelled on each bar.</figcaption>
+  <figcaption>Figure 1. LoRA file size versus base-model size (measured in this article). The vertical axis is logarithmic: the two pairs differ by factors of roughly 40–175, so on a linear scale the LoRA bars would be nearly invisible; actual values are labelled on each bar. In ratio terms, the MOSS-Image base is about ×175 its LoRA (27.23 GB ÷ 155 MB) and the Anima base about ×41 (4.18 GB ÷ 102 MB).</figcaption>
 </figure>
 
 
@@ -76,23 +96,25 @@ The size gap is easier to grasp as a chart: as Figure 1 shows, a LoRA and its ba
 
 ## 3. Two base models: how MOSS-Image and Anima differ
 
-The three LoRAs in this article were trained on two base models that are entirely different beasts:
+The three LoRAs in this article were trained on two base models that are entirely different beasts (see Table 2):
+
+<p class="table-caption">Table 2. MOSS-Image vs. Anima</p>
 
 | Dimension | MOSS-Image | Anima |
 |---|---|---|
-| Origin | The OpenMOSS team [3] | CircleStone Labs, in collaboration with Comfy Org [2] |
-| Architecture | ~5B single-stream DiT + Qwen3.5-9B text encoder + FLUX.2 small VAE | 2B, derived from NVIDIA Cosmos-Predict2-2B [5], + Qwen3-0.6B encoder + Qwen Image VAE |
+| Origin | The OpenMOSS team <sup><a href="#ref-3">[3]</a></sup> | CircleStone Labs, in collaboration with Comfy Org <sup><a href="#ref-2">[2]</a></sup> |
+| Architecture | ~5B single-stream DiT + Qwen3.5-9B text encoder + FLUX.2 small VAE | 2B, derived from NVIDIA Cosmos-Predict2-2B <sup><a href="#ref-5">[5]</a></sup>, + Qwen3-0.6B encoder + Qwen Image VAE |
 | Positioning | General text-to-image: natural-language prompts, strong long-text rendering, JSON layout control | Anime/illustration specialist: primarily Danbooru-style tags, natural language also supported |
 | Base size | Base checkpoint 27.23 GB | Base checkpoint 4.18 GB (single file, natively supported in ComfyUI) |
-| License | Weights and code under Apache-2.0 [3] | CircleStone non-commercial license: the model itself is non-commercial only, but **generated images may be used commercially** [2] |
+| License | Weights and code under Apache-2.0 <sup><a href="#ref-3">[3]</a></sup> | CircleStone non-commercial license: the model itself is non-commercial only, but **generated images may be used commercially** <sup><a href="#ref-2">[2]</a></sup> |
 | Version split | Base for LoRA training, SFT for generation | Base for LoRA training, Aesthetic / Turbo for generation |
 
 **How training them felt different (measured here)**:
 
-- **Learning rates are worlds apart**: 1e-4 for MOSS; Anima's official example suggests starting rank 32 at 2e-5 [2]. The outcomes were opposite, too — MOSS at 1e-4 overfit and collapsed by the last epoch (epoch-1 was best), while Anima at 2e-5 was best at the final epoch (epoch-4)
-- **Common ground**: both must be trained on the **Base** checkpoint, with the text encoder frozen and only the DiT trained; DiffSynth-Studio [4] ships official training examples for both
+- **Learning rates are worlds apart**: 1e-4 for MOSS; Anima's official example suggests starting rank 32 at 2e-5 <sup><a href="#ref-2">[2]</a></sup>. The outcomes were opposite, too — MOSS at 1e-4 overfit and collapsed by the last epoch (epoch-1 was best), while Anima at 2e-5 was best at the final epoch (epoch-4)
+- **Common ground**: both must be trained on the **Base** checkpoint, with the text encoder frozen and only the DiT trained; DiffSynth-Studio <sup><a href="#ref-4">[4]</a></sup> ships official training examples for both
 - **The format trap is one-sided**: MOSS LoRA files work as-is; Anima LoRAs trained with DiffSynth come out with PEFT key names that ComfyUI cannot load — they must be converted to kohya format first (see Section 6)
-- **One official warning for Anima**: do not train its LLM adapter separately (`llm_adapter_lr=0` in diffusion-pipe) [2] — it has an outsized effect on the output and is easy to damage
+- **One official warning for Anima**: do not train its LLM adapter separately (`llm_adapter_lr=0` in diffusion-pipe) <sup><a href="#ref-2">[2]</a></sup> — it has an outsized effect on the output and is easy to damage
 
 
 The measured speed gap between the two generation versions is just as clear (Figure 2): at the same 832×1216, Turbo's 10-step distillation buys roughly 2.6× the speed.
@@ -104,7 +126,11 @@ The measured speed gap between the two generation versions is just as clear (Fig
 
 ## 4. This run: a MOSS-Image LoRA
 
+This section records that run's environment (see Table 3), parameters (see Table 4) and deliverable (see Table 5).
+
 ### 4.1 Environment
+
+<p class="table-caption">Table 3. Environment of this training run</p>
 
 | Item | Details |
 |---|---|
@@ -124,6 +150,8 @@ The measured speed gap between the two generation versions is just as clear (Fig
 - Training resolution: dynamic, capped at roughly 1 megapixel
 
 ### 4.3 Training parameters
+
+<p class="table-caption">Table 4. Training parameters of the MOSS-Image LoRA</p>
 
 | Parameter | Value |
 |---|---|
@@ -156,6 +184,8 @@ Using the same prompt and seed, I compared epoch-1/2/3 (strength 1.0) and epoch-
 
 ### 4.6 Deliverable
 
+<p class="table-caption">Table 5. Deliverable (the leeai_renqi LoRA)</p>
+
 | Item | Details |
 |---|---|
 | File | `leeai_renqi_moss_lora.safetensors` (= epoch-1) |
@@ -176,7 +206,9 @@ Using the same prompt and seed, I compared epoch-1/2/3 (strength 1.0) and epoch-
 
 ### 6.1 Two more LoRAs, this time on Anima
 
-Switching the base to **Anima-Base v1.0** (trained with DiffSynth's official Anima example, inference in ComfyUI), **two trainings ran concurrently** on the same G4 (peak VRAM only 38/96 GB):
+Switching the base to **Anima-Base v1.0** (trained with DiffSynth's official Anima example, inference in ComfyUI), **two trainings ran concurrently** on the same G4 (peak VRAM only 38/96 GB; summarized in Table 6):
+
+<p class="table-caption">Table 6. Summary of the two Anima LoRA runs</p>
 
 | LoRA | Dataset | Settings | Steps / time | Best checkpoint |
 |---|---|---|---|---|
@@ -198,6 +230,20 @@ Figure 4 draws the selection findings of Sections 4.4 and 6.1 together — note 
 <figure>
   <img src="../assets/fig-epoch-en.svg" alt="Where the best checkpoint falls, by learning rate (qualitative)">
   <figcaption>Figure 4. Where the best checkpoint falls, as a function of learning rate (qualitative assessment). The vertical axis is the relative structural quality judged by eye under identical prompts and seeds — dimensionless, with no measurement scale, indicating trend only. MOSS (lr 1e-4) peaked at epoch-1 and degraded steadily afterwards (epoch-4, evaluated at strength 0.7, is the hollow point and did not recover); for Anima (lr 2e-5) only epoch-0 and epoch-4 were evaluated (dashed connector), and the final point was best.</figcaption>
+</figure>
+
+Two more data angles. The first is training throughput (Figure 5): the three combinations differ in it/s, but Su Qinghan and Mu Ningxue were measured while running concurrently and sharing compute, so these numbers give an order of magnitude only and must not be read as a ranking of the models.
+
+<figure>
+  <img src="../assets/fig-throughput-en.svg" alt="Measured training throughput of the three LoRA runs">
+  <figcaption>Figure 5. Measured training throughput of the three runs (it/s, this article's measurements). MOSS/leeai: about 1.08 it/s (2,140 steps in about 33 minutes); Su Qinghan: about 1.34 it/s (1,960 steps in 1,463 s); Mu Ningxue: about 1.47 it/s (2,380 steps in about 1,620 s). The two Anima runs executed concurrently on one shared GPU, so their throughputs influenced each other and are not directly comparable.</figcaption>
+</figure>
+
+The second is the resolution distribution of the two Anima datasets (Figure 6): Su Qinghan's set is dominated by 1328×1944 vertical images, Mu Ningxue's by 832×1216, a clearly different mix of source aspect ratios.
+
+<figure>
+  <img src="../assets/fig-resolution-en.svg" alt="Resolution distribution of the two Anima datasets">
+  <figcaption>Figure 6. Resolution distribution of the two Anima training datasets (counted for this article). Su Qinghan n=196 (after excluding the cover), Mu Ningxue n=238; resolutions are the source files' pixel dimensions and counts are images per size.</figcaption>
 </figure>
 
 ### 6.2 Comparison setup
@@ -270,11 +316,10 @@ Su's version re-styles the whole environment as Chinese: a carved wooden headboa
 ### 7.3 Takeaways
 
 With the same base, composition and seed, swapping the character LoRA changes **more than the face**: the environment style, how complete the clothing stays, and the entire color system all move with it. At strength 1.0, the dataset style's erosion of the prompt is real — even an explicit instruction like what to wear gets rewritten, the same phenomenon as Mu's slipped sweater in Section 6. For controllable output, leave room to iterate on strength, clothing-prompt weight, and seed.
-
 ## References / Endnotes
 
-1. Hu, E. J. et al. *LoRA: Low-Rank Adaptation of Large Language Models*. arXiv:2106.09685, 2021. [https://arxiv.org/abs/2106.09685](https://arxiv.org/abs/2106.09685) (accessed 2026-12-07)
-2. CircleStone Labs. *Anima* model card. Hugging Face. [https://huggingface.co/circlestone-labs/Anima](https://huggingface.co/circlestone-labs/Anima) (accessed 2026-12-07)
-3. OpenMOSS Team. *MOSS-Image-Base* model card. Hugging Face. [https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base](https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base) (accessed 2026-12-07)
-4. ModelScope. *DiffSynth-Studio*. GitHub. [https://github.com/modelscope/DiffSynth-Studio](https://github.com/modelscope/DiffSynth-Studio) (accessed 2026-12-07)
-5. NVIDIA. *Cosmos-Predict2-2B-Text2Image*. Hugging Face. [https://huggingface.co/nvidia/Cosmos-Predict2-2B-Text2Image](https://huggingface.co/nvidia/Cosmos-Predict2-2B-Text2Image) (accessed 2026-12-07)
+<p class="ref-item" id="ref-1">1. Hu, E. J. et al. <em>LoRA: Low-Rank Adaptation of Large Language Models</em>. arXiv:2106.09685, 2021. <a href="https://arxiv.org/abs/2106.09685">https://arxiv.org/abs/2106.09685</a> (accessed 2026-12-07)</p>
+<p class="ref-item" id="ref-2">2. CircleStone Labs. <em>Anima</em> model card. Hugging Face. <a href="https://huggingface.co/circlestone-labs/Anima">https://huggingface.co/circlestone-labs/Anima</a> (accessed 2026-12-07)</p>
+<p class="ref-item" id="ref-3">3. OpenMOSS Team. <em>MOSS-Image-Base</em> model card. Hugging Face. <a href="https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base">https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base</a> (accessed 2026-12-07)</p>
+<p class="ref-item" id="ref-4">4. ModelScope. <em>DiffSynth-Studio</em>. GitHub. <a href="https://github.com/modelscope/DiffSynth-Studio">https://github.com/modelscope/DiffSynth-Studio</a> (accessed 2026-12-07)</p>
+<p class="ref-item" id="ref-5">5. NVIDIA. <em>Cosmos-Predict2-2B-Text2Image</em>. Hugging Face. <a href="https://huggingface.co/nvidia/Cosmos-Predict2-2B-Text2Image">https://huggingface.co/nvidia/Cosmos-Predict2-2B-Text2Image</a> (accessed 2026-12-07)</p>

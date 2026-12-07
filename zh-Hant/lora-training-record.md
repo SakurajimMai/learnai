@@ -26,12 +26,30 @@ topic: AI 生圖
 
 ### 1.1 原理:凍結原權重,只學一個低秩增量
 
-LoRA(Low-Rank Adaptation,低秩適配)由 Hu 等人於 2021 年提出 [1]。它要解決的問題是:全量微調一個大模型要更新全部權重,成本高、產物大。LoRA 的出發點是一個觀察——**適配新任務所需的權重變化 ΔW 本身是「低秩」的**,可以用兩個小矩陣的乘積來近似:
+LoRA(Low-Rank Adaptation,低秩適配)由 Hu 等人於 2021 年提出 <sup><a href="#ref-1">[1]</a></sup>。它要解決的問題是:全量微調一個大模型要更新全部權重,成本高、產物大。LoRA 的出發點是一個觀察——**適配新任務所需的權重變化 ΔW 本身是「低秩」的**,可以用兩個小矩陣的乘積來近似:
 
 - 原權重 W 保持**凍結**,不參與更新
 - 在 W 旁並聯一條支路:ΔW = B·A。A 先把維度壓到 rank,再由 B 升回去;rank 遠小於原矩陣的維度(本文三個 LoRA 都用 rank 32)
 - 訓練時只更新 A 和 B;有效權重是 W + (alpha / rank)·ΔW,其中 **alpha** 是縮放係數
 - 裝載有兩種方式:把 ΔW **合併**回 W(不增加推理延遲),或作為獨立檔案**旁掛**,用 strength 即時調節、隨時卸下——生圖生態裡通行的是後者
+
+把上述文字寫成公式,低秩分解如式 (1) 所示(其中 d、k 為原權重矩陣的維度,r 為 LoRA 的秩):
+
+<div class="eq"><span class="eq-math">&#92;[ &#92;Delta W = BA,&#92;quad W &#92;in &#92;mathbb{R}^{d &#92;times k},&#92;; B &#92;in &#92;mathbb{R}^{d &#92;times r},&#92;; A &#92;in &#92;mathbb{R}^{r &#92;times k},&#92;; r &#92;ll &#92;min(d,&#92;, k) &#92;]</span><span class="eq-num">(1)</span></div>
+
+帶 LoRA 支路的一層前向計算如式 (2) 所示——x 是該層輸入、h 是輸出,α/r 這一因子正是推理時 strength 的數學來源:
+
+<div class="eq"><span class="eq-math">&#92;[ h = Wx + &#92;frac{&#92;alpha}{r}&#92;, BAx &#92;]</span><span class="eq-num">(2)</span></div>
+
+式 (2) 同時給出參數量的對比:全量微調更新的參數量與 LoRA 訓練的參數量分別為式 (3) 的左右兩邊:
+
+<div class="eq"><span class="eq-math">&#92;[ N&#95;{&#92;mathrm{full}} = dk, &#92;qquad N&#95;{&#92;mathrm{LoRA}} = r(d + k) &#92;]</span><span class="eq-num">(3)</span></div>
+
+舉一個具體的數:取 d = k = 1024、r = 32,由式 (3) 可得 LoRA 的參數量約為全量的 6.25%。需要強調,這只是**示例算術**,用來建立量級感,不是本文任何一個模型的實際維度——本文模型的真實規模以成品檔案體積為準(圖 1)。
+
+最後,推理時若把增量合併回原權重,得到的 W′ 如式 (4) 所示,與普通權重同形、不增加推理延遲;若不合併而旁掛,則保留 strength 即時縮放與隨時卸下的靈活性,本文的生圖工作流用的是後者:
+
+<div class="eq"><span class="eq-math">&#92;[ W' = W + &#92;frac{&#92;alpha}{r}&#92;, BA &#92;]</span><span class="eq-num">(4)</span></div>
 
 一句話:底座是「畫師本人」,LoRA 是給他的一本「參考設定集」——不換人,只補設定。
 
@@ -46,6 +64,8 @@ LoRA 學到什麼,取決於餵它什麼資料。本文的實例正好覆蓋兩�
 
 ### 1.3 為什麼需要它:和全量微調比
 
+<p class="table-caption">表 1 全量微調與 LoRA 的對比</p>
+
 | | 全量微調 | LoRA |
 |---|---|---|
 | 可訓練參數 | 底座全部權重(數十億) | 只有 A、B 兩組小矩陣 |
@@ -54,13 +74,13 @@ LoRA 學到什麼,取決於餵它什麼資料。本文的實例正好覆蓋兩�
 | 對底座的破壞 | 有災難性遺忘風險:學會新東西,可能忘掉舊的 | 原權重凍結,卸下 LoRA 即恢復原樣 |
 | 分發與組合 | 一個模型一個大檔案 | 小檔案易分享(Civitai 上有大量 LoRA 生態),還能多個疊加使用 |
 
-所以 LoRA 的定位不是「更強的微調」,而是**便宜、可逆、可分發**的微調——這也是它成為生圖社群事實標準的原因。
+如表 1 所示,LoRA 的定位不是「更強的微調」,而是**便宜、可逆、可分發**的微調——這也是它成為生圖社群事實標準的原因。
 
 兩者的體積差距有多大,看圖更直觀:如圖 1 所示,LoRA 成品與底座之間隔著兩到三個數量級。
 
 <figure>
   <img src="../assets/fig-size-zh-Hant.svg" alt="LoRA 成品與底座體積對比(對數刻度)">
-  <figcaption>圖 1 LoRA 成品體積與底座體積的對比(本文實測)。縱軸為對數刻度——兩組數值相差約 40–175 倍,線性刻度下小體積的 LoRA 柱幾乎不可見,故採用對數刻度,並在柱頂標註實際值。</figcaption>
+  <figcaption>圖 1 LoRA 成品體積與底座體積的對比(本文實測)。縱軸為對數刻度——兩組數值相差約 40–175 倍,線性刻度下小體積的 LoRA 柱幾乎不可見,故採用對數刻度,並在柱頂標註實際值。 倍率上,MOSS-Image 組的底座約是其 LoRA 的 ×175(27.23 GB ÷ 155 MB),Anima 組約為 ×41(4.18 GB ÷ 102 MB)。</figcaption>
 </figure>
 
 
@@ -76,23 +96,25 @@ LoRA 學到什麼,取決於餵它什麼資料。本文的實例正好覆蓋兩�
 
 ## 3. 兩個底座:MOSS-Image 與 Anima 的區別
 
-本文的三個 LoRA 訓在兩個底座上,它們是兩種完全不同的模型:
+本文的三個 LoRA 訓在兩個底座上,它們是兩種完全不同的模型(見表 2):
+
+<p class="table-caption">表 2 MOSS-Image 與 Anima 的對比</p>
 
 | 維度 | MOSS-Image | Anima |
 |---|---|---|
-| 出身 | OpenMOSS 團隊 [3] | CircleStone Labs 與 Comfy Org 合作 [2] |
-| 架構 | 約 5B 單流 DiT + Qwen3.5-9B 文字編碼器 + FLUX.2 小 VAE | 2B,由 NVIDIA Cosmos-Predict2-2B [5] 衍生 + Qwen3-0.6B 編碼器 + Qwen Image VAE |
+| 出身 | OpenMOSS 團隊 <sup><a href="#ref-3">[3]</a></sup> | CircleStone Labs 與 Comfy Org 合作 <sup><a href="#ref-2">[2]</a></sup> |
+| 架構 | 約 5B 單流 DiT + Qwen3.5-9B 文字編碼器 + FLUX.2 小 VAE | 2B,由 NVIDIA Cosmos-Predict2-2B <sup><a href="#ref-5">[5]</a></sup> 衍生 + Qwen3-0.6B 編碼器 + Qwen Image VAE |
 | 定位 | 通用文生圖:自然語言提示詞,長文字渲染是強項,還能用 JSON 做版面佈局 | 動漫/插畫專用:主吃 Danbooru 風格標籤,也支援自然語言 |
 | 底座大小 | Base 版 27.23 GB | Base 版 4.18 GB(單檔案,ComfyUI 原生支援) |
-| 許可證 | 權重與程式碼均為 Apache-2.0 [3] | CircleStone 非商業許可:模型本身限非商業用途,但**生成的圖片可以商用** [2] |
+| 許可證 | 權重與程式碼均為 Apache-2.0 <sup><a href="#ref-3">[3]</a></sup> | CircleStone 非商業許可:模型本身限非商業用途,但**生成的圖片可以商用** <sup><a href="#ref-2">[2]</a></sup> |
 | 版本分工 | Base 訓 LoRA、SFT 出圖 | Base 訓 LoRA、Aesthetic / Turbo 出圖 |
 
 **訓練手感的差異(本文實測)**:
 
-- **學習率天差地別**:MOSS 用 1e-4;Anima 官方示例建議 rank 32 從 2e-5 起 [2]。結果正好相反——MOSS 在 1e-4 下末 epoch 過擬合崩壞、epoch-1 最好;Anima 在 2e-5 下末 epoch(epoch-4)最好
-- **共同點**:兩者都要在 **Base** 上訓、凍結文字編碼器、只訓 DiT;DiffSynth-Studio [4] 對兩者都有官方訓練示例
+- **學習率天差地別**:MOSS 用 1e-4;Anima 官方示例建議 rank 32 從 2e-5 起 <sup><a href="#ref-2">[2]</a></sup>。結果正好相反——MOSS 在 1e-4 下末 epoch 過擬合崩壞、epoch-1 最好;Anima 在 2e-5 下末 epoch(epoch-4)最好
+- **共同點**:兩者都要在 **Base** 上訓、凍結文字編碼器、只訓 DiT;DiffSynth-Studio <sup><a href="#ref-4">[4]</a></sup> 對兩者都有官方訓練示例
 - **格式坑只在一邊**:MOSS 的 LoRA 產物可直接使用;Anima 經 DiffSynth 訓出的 LoRA 是 PEFT 鍵名,ComfyUI 不認,必須轉成 kohya 格式(見第 6 節)
-- **Anima 的一條官方提醒**:不要單獨訓它的 LLM adapter(在 diffusion-pipe 裡對應 `llm_adapter_lr=0`)[2]——它對成圖影響過大,容易訓壞
+- **Anima 的一條官方提醒**:不要單獨訓它的 LLM adapter(在 diffusion-pipe 裡對應 `llm_adapter_lr=0`)<sup><a href="#ref-2">[2]</a></sup>——它對成圖影響過大,容易訓壞
 
 
 兩個出圖版本的實測速度差距同樣明顯(圖 2):同為 832×1216,Turbo 用 10 步蒸餾換來了約 2.6 倍的速度。
@@ -104,7 +126,11 @@ LoRA 學到什麼,取決於餵它什麼資料。本文的實例正好覆蓋兩�
 
 ## 4. 本次實錄:MOSS-Image 人妻實化 LoRA
 
+本節記錄這次訓練的環境(見表 3)、參數(見表 4)與交付物(見表 5)。
+
 ### 4.1 環境
+
+<p class="table-caption">表 3 本次訓練的環境</p>
 
 | 項目 | 內容 |
 |---|---|
@@ -124,6 +150,8 @@ LoRA 學到什麼,取決於餵它什麼資料。本文的實例正好覆蓋兩�
 - 訓練解析度:動態解析度,約 100 萬像素上限
 
 ### 4.3 訓練參數
+
+<p class="table-caption">表 4 MOSS-Image LoRA 的訓練參數</p>
 
 | 參數 | 值 |
 |---|---|
@@ -156,6 +184,8 @@ LoRA 學到什麼,取決於餵它什麼資料。本文的實例正好覆蓋兩�
 
 ### 4.6 交付物
 
+<p class="table-caption">表 5 交付物(leeai_renqi LoRA)</p>
+
 | 項目 | 內容 |
 |---|---|
 | 檔案 | `leeai_renqi_moss_lora.safetensors`(= epoch-1) |
@@ -176,7 +206,9 @@ LoRA 學到什麼,取決於餵它什麼資料。本文的實例正好覆蓋兩�
 
 ### 6.1 同一天又訓了兩個 Anima LoRA
 
-換底座到 **Anima-Base v1.0**(DiffSynth 官方 Anima 範例訓練,ComfyUI 出圖),在同一台 G4 上**兩個訓練並發**跑(峰值顯存才 38/96 GB):
+換底座到 **Anima-Base v1.0**(DiffSynth 官方 Anima 範例訓練,ComfyUI 出圖),在同一台 G4 上**兩個訓練並發**跑(峰值顯存才 38/96 GB,概要見表 6):
+
+<p class="table-caption">表 6 兩個 Anima LoRA 的訓練概要</p>
 
 | LoRA | 數據集 | 參數 | 步數/耗時 | 選優結論 |
 |---|---|---|---|---|
@@ -198,6 +230,20 @@ LoRA 學到什麼,取決於餵它什麼資料。本文的實例正好覆蓋兩�
 <figure>
   <img src="../assets/fig-epoch-zh-Hant.svg" alt="最佳 checkpoint 位置隨學習率的變化(定性評估)">
   <figcaption>圖 4 最佳 checkpoint 位置隨學習率的變化(定性評估)。縱軸為相同提示詞、相同 seed 下目檢得到的相對結構質量,無量綱、無測量刻度,僅表示趨勢:MOSS(lr 1e-4)在 epoch-1 最好,其後持續變差(epoch-4 在強度 0.7 下評估,為空心點,仍未恢復);Anima(lr 2e-5)只評估了 epoch-0 與 epoch-4 兩點(虛線連接),末點最好。</figcaption>
+</figure>
+
+再補兩個角度的數據。其一是訓練吞吐(圖 5):三個組合的 it/s 不盡相同,但蘇清寒與穆寧雪是並發測得、互相分算力,這個數字只能看量級,不能據此橫比模型優劣。
+
+<figure>
+  <img src="../assets/fig-throughput-zh-Hant.svg" alt="三次訓練的實測吞吐對比">
+  <figcaption>圖 5 三次訓練的實測吞吐(it/s,本文實測)。MOSS/leeai 約 1.08 it/s(2140 步 ÷ 約 33 分鐘);蘇清寒約 1.34 it/s(1960 步 ÷ 1463 秒);穆寧雪約 1.47 it/s(2380 步 ÷ 約 1620 秒)。其中 Anima 兩次為並發運行、共享同一張 GPU,吞吐互相影響,不可直接橫比。</figcaption>
+</figure>
+
+其二是兩個 Anima 資料集的解析度分布(圖 6):蘇清寒以 1328×1944 的直圖為主,穆寧雪以 832×1216 為主,兩組數據的原始畫幅構成明顯不同。
+
+<figure>
+  <img src="../assets/fig-resolution-zh-Hant.svg" alt="兩個 Anima 資料集的解析度分布">
+  <figcaption>圖 6 兩個 Anima 訓練資料集的解析度分布(本文統計)。蘇清寒 n=196(剔除封面後),穆寧雪 n=238;解析度為原始檔案的像素尺寸,計數為各尺寸的張數。</figcaption>
 </figure>
 
 ### 6.2 對比設置
@@ -270,11 +316,10 @@ LoRA 學到什麼,取決於餵它什麼資料。本文的實例正好覆蓋兩�
 ### 7.3 結論
 
 同底座、同構圖、同 seed,換掉角色 LoRA,變的**不只是臉**:環境風格、服裝完整度、整套配色系統都會跟著變。強度 1.0 時,資料集風格對提示詞的侵蝕是實打實的——連「穿什麼」這種明確指令都會被改寫,這與第 6 節穆寧雪版毛衣滑肩是同一個現象。想要可控的出圖,強度、服裝提示詞的權重和 seed 都要留出試錯餘量。
-
 ## 參考文獻 / 尾注
 
-1. Hu, E. J. et al. *LoRA: Low-Rank Adaptation of Large Language Models*. arXiv:2106.09685, 2021. [https://arxiv.org/abs/2106.09685](https://arxiv.org/abs/2106.09685) (訪問於 2026-12-07)
-2. CircleStone Labs. *Anima* 模型卡. Hugging Face. [https://huggingface.co/circlestone-labs/Anima](https://huggingface.co/circlestone-labs/Anima) (訪問於 2026-12-07)
-3. OpenMOSS Team. *MOSS-Image-Base* 模型卡. Hugging Face. [https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base](https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base) (訪問於 2026-12-07)
-4. ModelScope. *DiffSynth-Studio*. GitHub. [https://github.com/modelscope/DiffSynth-Studio](https://github.com/modelscope/DiffSynth-Studio) (訪問於 2026-12-07)
-5. NVIDIA. *Cosmos-Predict2-2B-Text2Image*. Hugging Face. [https://huggingface.co/nvidia/Cosmos-Predict2-2B-Text2Image](https://huggingface.co/nvidia/Cosmos-Predict2-2B-Text2Image) (訪問於 2026-12-07)
+<p class="ref-item" id="ref-1">1. Hu, E. J. et al. <em>LoRA: Low-Rank Adaptation of Large Language Models</em>. arXiv:2106.09685, 2021. <a href="https://arxiv.org/abs/2106.09685">https://arxiv.org/abs/2106.09685</a> (訪問於 2026-12-07)</p>
+<p class="ref-item" id="ref-2">2. CircleStone Labs. <em>Anima</em> 模型卡. Hugging Face. <a href="https://huggingface.co/circlestone-labs/Anima">https://huggingface.co/circlestone-labs/Anima</a> (訪問於 2026-12-07)</p>
+<p class="ref-item" id="ref-3">3. OpenMOSS Team. <em>MOSS-Image-Base</em> 模型卡. Hugging Face. <a href="https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base">https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base</a> (訪問於 2026-12-07)</p>
+<p class="ref-item" id="ref-4">4. ModelScope. <em>DiffSynth-Studio</em>. GitHub. <a href="https://github.com/modelscope/DiffSynth-Studio">https://github.com/modelscope/DiffSynth-Studio</a> (訪問於 2026-12-07)</p>
+<p class="ref-item" id="ref-5">5. NVIDIA. <em>Cosmos-Predict2-2B-Text2Image</em>. Hugging Face. <a href="https://huggingface.co/nvidia/Cosmos-Predict2-2B-Text2Image">https://huggingface.co/nvidia/Cosmos-Predict2-2B-Text2Image</a> (訪問於 2026-12-07)</p>

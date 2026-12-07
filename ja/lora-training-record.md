@@ -26,12 +26,30 @@ topic: 画像生成
 
 ### 1.1 原理:元の重みを凍結し、低ランクな増分だけを学ぶ
 
-LoRA(Low-Rank Adaptation、低ランク適応)は Hu らが 2021 年に提案した手法である [1]。解こうとした問題は、フルファインチューニングがモデルの全重みを更新するため、学習コストが高く、成果物も巨大になることだった。LoRA の出発点は一つの観察である——**新しいタスクへの適応に必要な重みの変化 ΔW 自体が「低ランク」であり**、二つの小さな行列の積で近似できる:
+LoRA(Low-Rank Adaptation、低ランク適応)は Hu らが 2021 年に提案した手法である <sup><a href="#ref-1">[1]</a></sup>。解こうとした問題は、フルファインチューニングがモデルの全重みを更新するため、学習コストが高く、成果物も巨大になることだった。LoRA の出発点は一つの観察である——**新しいタスクへの適応に必要な重みの変化 ΔW 自体が「低ランク」であり**、二つの小さな行列の積で近似できる:
 
 - 元の重み W は**凍結**され、更新されない
 - W の横に分岐を並列に付ける:ΔW = B·A。A が次元を rank まで圧縮し、B が元に戻す。rank は元の行列の次元よりはるかに小さい(本記事の 3 本はいずれも rank 32)
 - 学習で更新されるのは A と B だけ。有効な重みは W + (alpha / rank)·ΔW で、**alpha** はスケーリング係数
 - 読み込み方は二通り:ΔW を W に**マージ**する(推論遅延が増えない)、あるいは独立ファイルとして**外付け**し、strength で实时調整・いつでも取り外せるようにする——画像生成のエコシステムでは後者が主流
+
+以上の文章を数式で書くと、低ランク分解は式 (1) のようになる（d、k は元の重み行列の次元、r は LoRA のランク）:
+
+<div class="eq"><span class="eq-math">&#92;[ &#92;Delta W = BA,&#92;quad W &#92;in &#92;mathbb{R}^{d &#92;times k},&#92;; B &#92;in &#92;mathbb{R}^{d &#92;times r},&#92;; A &#92;in &#92;mathbb{R}^{r &#92;times k},&#92;; r &#92;ll &#92;min(d,&#92;, k) &#92;]</span><span class="eq-num">(1)</span></div>
+
+LoRA 分岐を持つ 1 層の順伝播は式 (2) の通りである。x はその層の入力、h は出力で、α/r という係数こそが推論時の strength の数学的な由来である:
+
+<div class="eq"><span class="eq-math">&#92;[ h = Wx + &#92;frac{&#92;alpha}{r}&#92;, BAx &#92;]</span><span class="eq-num">(2)</span></div>
+
+式 (2) からはパラメータ数の比較も得られる。フルファインチューニングが更新するパラメータ数と LoRA が学習するパラメータ数が、それぞれ式 (3) の両辺である:
+
+<div class="eq"><span class="eq-math">&#92;[ N&#95;{&#92;mathrm{full}} = dk, &#92;qquad N&#95;{&#92;mathrm{LoRA}} = r(d + k) &#92;]</span><span class="eq-num">(3)</span></div>
+
+具体的な数で見ると、d = k = 1024、r = 32 のとき、式 (3) から LoRA のパラメータ数は全体の約 6.25% となる。強調しておくが、これは桁感をつかむための**例示的な計算**であり、本記事のいずれのモデルの実際の次元ではない。実際のモデルの規模は成果物ファイルの容量（図 1）を参照されたい。
+
+最後に、推論時に増分を元の重みにマージすると式 (4) の W′ が得られ、通常の重みと同形で推論遅延は増えない。マージせず外付けのままにすれば、strength のリアルタイム調整と着脱の自由度が残る。本記事の画像生成ワークフローは後者である:
+
+<div class="eq"><span class="eq-math">&#92;[ W' = W + &#92;frac{&#92;alpha}{r}&#92;, BA &#92;]</span><span class="eq-num">(4)</span></div>
 
 一言で言えば、ベースモデルは「画家本人」、LoRA はその画家に渡す「設定資料集」である。人を替えず、設定だけを足す。
 
@@ -46,6 +64,8 @@ LoRA が何を学ぶかは、与えるデータで決まる。本記事の実例
 
 ### 1.3 なぜ必要か:フルファインチューニングとの比較
 
+<p class="table-caption">表 1 フルファインチューニングと LoRA の比較</p>
+
 | | フルファインチューニング | LoRA |
 |---|---|---|
 | 学習対象パラメータ | ベースの全重み(数十億) | A と B の小さな行列だけ |
@@ -54,13 +74,13 @@ LoRA が何を学ぶかは、与えるデータで決まる。本記事の実例
 | ベースへのダメージ | 破滅的忘却のリスク:新しいことを覚えて古いことを忘れる | 元の重みは凍結。LoRA を外せば元通り |
 | 配布と組み合わせ | 1 モデル 1 巨大ファイル | 小さいので共有しやすく(Civitai には大きな LoRA エコシステムがある)、複数を重ねても使える |
 
-つまり LoRA の位置づけは「より強い微調整」ではなく、**安く・可逆で・配布しやすい**微調整である。これが画像生成コミュニティの事実上の標準になった理由だ。
+表 1 に示すように、LoRA の位置づけは「より強い微調整」ではなく、**安く・可逆で・配布しやすい**微調整である。これが画像生成コミュニティの事実上の標準になった理由だ。
 
 その差は図で見ると分かりやすい。図 1 のように、LoRA 成果物とベースモデルの間には 2〜3 桁の差がある。
 
 <figure>
   <img src="../assets/fig-size-ja.svg" alt="LoRA 成果物とベースモデルの容量比較(対数スケール)">
-  <figcaption>図 1 LoRA 成果物の容量とベースモデルの容量の比較(本記事の実測)。縦軸は対数スケールである。2 組の値の比は約 40〜175 倍で、線形スケールでは LoRA の棒がほぼ見えなくなるため対数刻度を採用し、棒の上に実測値を記した。</figcaption>
+  <figcaption>図 1 LoRA 成果物の容量とベースモデルの容量の比較(本記事の実測)。縦軸は対数スケールである。2 組の値の比は約 40〜175 倍で、線形スケールでは LoRA の棒がほぼ見えなくなるため対数刻度を採用し、棒の上に実測値を記した。 倍率で見ると、MOSS-Image のベースは LoRA の約 ×175（27.23 GB ÷ 155 MB）、Anima は約 ×41（4.18 GB ÷ 102 MB）である。</figcaption>
 </figure>
 
 
@@ -76,23 +96,25 @@ LoRA が何を学ぶかは、与えるデータで決まる。本記事の実例
 
 ## 3. 二つのベースモデル:MOSS-Image と Anima の違い
 
-本記事の 3 本の LoRA は二つのベースモデルで学習されており、この二つは全く性格の異なるモデルである:
+本記事の 3 本の LoRA は二つのベースモデルで学習されており、この二つは全く性格の異なるモデルである（表 2）:
+
+<p class="table-caption">表 2 MOSS-Image と Anima の比較</p>
 
 | 項目 | MOSS-Image | Anima |
 |---|---|---|
-| 出自 | OpenMOSS チーム [3] | CircleStone Labs と Comfy Org の協力 [2] |
-| 構成 | 約 5B の単一ストリーム DiT + Qwen3.5-9B テキストエンコーダ + FLUX.2 小型 VAE | 2B。NVIDIA Cosmos-Predict2-2B [5] 派生 + Qwen3-0.6B エンコーダ + Qwen Image VAE |
+| 出自 | OpenMOSS チーム <sup><a href="#ref-3">[3]</a></sup> | CircleStone Labs と Comfy Org の協力 <sup><a href="#ref-2">[2]</a></sup> |
+| 構成 | 約 5B の単一ストリーム DiT + Qwen3.5-9B テキストエンコーダ + FLUX.2 小型 VAE | 2B。NVIDIA Cosmos-Predict2-2B <sup><a href="#ref-5">[5]</a></sup> 派生 + Qwen3-0.6B エンコーダ + Qwen Image VAE |
 | 位置づけ | 汎用テキスト画像生成:自然言語プロンプト、長文テキスト描画が強みで、JSON によるレイアウト制御も可能 | アニメ/イラスト専用:Danbooru 式タグ体系が中心で、自然言語にも対応 |
 | ベースの大きさ | Base 版 27.23 GB | Base 版 4.18 GB(単一ファイル、ComfyUI がネイティブ対応) |
-| ライセンス | 重みとコードは Apache-2.0 [3] | CircleStone の非商用ライセンス:モデル自体は非商用限定だが、**生成した画像は商用可** [2] |
+| ライセンス | 重みとコードは Apache-2.0 <sup><a href="#ref-3">[3]</a></sup> | CircleStone の非商用ライセンス:モデル自体は非商用限定だが、**生成した画像は商用可** <sup><a href="#ref-2">[2]</a></sup> |
 | バージョン分担 | Base で LoRA 学習、SFT で生成 | Base で LoRA 学習、Aesthetic / Turbo で生成 |
 
 **学習の手触りの違い(本記事の実測)**:
 
-- **学習率が桁違い**:MOSS は 1e-4、Anima の公式例は rank 32 で 2e-5 から始めることを推奨 [2]。結果も正反対で、MOSS は 1e-4 では最終 epoch が過学習で崩壊し epoch-1 が最良、Anima は 2e-5 で最終 epoch(epoch-4)が最良だった
-- **共通点**:どちらも **Base** で学習し、テキストエンコーダを凍結して DiT だけを学習する。DiffSynth-Studio [4] には両方とも公式の学習例がある
+- **学習率が桁違い**:MOSS は 1e-4、Anima の公式例は rank 32 で 2e-5 から始めることを推奨 <sup><a href="#ref-2">[2]</a></sup>。結果も正反対で、MOSS は 1e-4 では最終 epoch が過学習で崩壊し epoch-1 が最良、Anima は 2e-5 で最終 epoch(epoch-4)が最良だった
+- **共通点**:どちらも **Base** で学習し、テキストエンコーダを凍結して DiT だけを学習する。DiffSynth-Studio <sup><a href="#ref-4">[4]</a></sup> には両方とも公式の学習例がある
 - **形式の落とし穴は片方だけ**:MOSS の LoRA 成果物はそのまま使えるが、Anima を DiffSynth で学習すると PEFT 形式のキー名で出力され、ComfyUI では読み込めないため kohya 形式への変換が必要(6 節参照)
-- **Anima の公式注意**:LLM アダプタを単独で学習させないこと(diffusion-pipe では `llm_adapter_lr=0` に相当)[2]——生成結果への影響が大きすぎて壊しやすいため
+- **Anima の公式注意**:LLM アダプタを単独で学習させないこと(diffusion-pipe では `llm_adapter_lr=0` に相当)<sup><a href="#ref-2">[2]</a></sup>——生成結果への影響が大きすぎて壊しやすいため
 
 
 2 つの生成バージョンの実測速度の差も明瞭である(図 2)。同じ 832×1216 で、Turbo は 10 ステップの蒸留により約 2.6 倍の速度を得ている。
@@ -104,7 +126,11 @@ LoRA が何を学ぶかは、与えるデータで決まる。本記事の実例
 
 ## 4. 今回の実録:MOSS-Image LoRA
 
+本節では今回の学習の環境（表 3）、パラメータ（表 4）、納品物（表 5）を記録する。
+
 ### 4.1 環境
+
+<p class="table-caption">表 3 今回の学習環境</p>
 
 | 項目 | 内容 |
 |---|---|
@@ -124,6 +150,8 @@ LoRA が何を学ぶかは、与えるデータで決まる。本記事の実例
 - 学習解像度:動的解像度、上限は約100万画素
 
 ### 4.3 学習パラメータ
+
+<p class="table-caption">表 4 MOSS-Image LoRA の学習パラメータ</p>
 
 | パラメータ | 値 |
 |---|---|
@@ -156,6 +184,8 @@ LoRA が何を学ぶかは、与えるデータで決まる。本記事の実例
 
 ### 4.6 納品物
 
+<p class="table-caption">表 5 納品物（leeai_renqi LoRA）</p>
+
 | 項目 | 内容 |
 |---|---|
 | ファイル | `leeai_renqi_moss_lora.safetensors`(= epoch-1) |
@@ -176,7 +206,9 @@ LoRA が何を学ぶかは、与えるデータで決まる。本記事の実例
 
 ### 6.1 同じ日に Anima でも 2 本学習した
 
-ベースを **Anima-Base v1.0** に替えて（学習は DiffSynth 公式 Anima 例、推論は ComfyUI）、同じ G4 上で **2 つの学習を同時実行**（ピーク VRAM は 38/96 GB のみ）：
+ベースを **Anima-Base v1.0** に替えて（学習は DiffSynth 公式 Anima 例、推論は ComfyUI）、同じ G4 上で **2 つの学習を同時実行**（ピーク VRAM は 38/96 GB のみ、概要は表 6）：
+
+<p class="table-caption">表 6 Anima LoRA 2 本の学習概要</p>
 
 | LoRA | データセット | 設定 | ステップ数 / 時間 | 最良チェックポイント |
 |---|---|---|---|---|
@@ -198,6 +230,20 @@ MOSS の時とは正反対で、学習率を 2e-5 に下げた今回は **最終
 <figure>
   <img src="../assets/fig-epoch-ja.svg" alt="最良チェックポイントの位置と学習率の関係(定性評価)">
   <figcaption>図 4 最良チェックポイントの位置と学習率の関係(定性評価)。縦軸は同一プロンプト・同一 seed での目視による相対的な構造品質で、無次元であり測定目盛りはなく、傾向のみを示す。MOSS(lr 1e-4)は epoch-1 が最良でその後悪化し続けた(epoch-4 は強度 0.7 で評価した白抜きの点で、回復しなかった)。Anima(lr 2e-5)は epoch-0 と epoch-4 の 2 点のみを評価し(破線で接続)、最終点が最良だった。</figcaption>
+</figure>
+
+もう二つの角度からデータを補う。第一は学習スループット（図 5）である。3 組合の it/s は一様ではないが、蘇清寒と穆寧雪は同時実行で測っており計算資源を分け合っているため、この数字は桁感を見るためのもので、モデルの優劣を直接比べる根拠にはならない。
+
+<figure>
+  <img src="../assets/fig-throughput-ja.svg" alt="3 本の学習の実測スループット比較">
+  <figcaption>図 5 3 本の学習の実測スループット（it/s、本記事の実測）。MOSS/leeai は約 1.08 it/s（2,140 steps ÷ 約 33 分）、蘇清寒は約 1.34 it/s（1,960 steps ÷ 1,463 秒）、穆寧雪は約 1.47 it/s（2,380 steps ÷ 約 1,620 秒）。Anima の 2 本は 1 枚の GPU を共有して同時実行したため、スループットは互いに影響しており、直接の横比較はできない。</figcaption>
+</figure>
+
+第二は Anima のデータセット 2 本の解像度分布（図 6）である。蘇清寒は 1328×1944 の縦画像が中心、穆寧雪は 832×1216 が中心で、元画像のアスペクト構成が明確に異なる。
+
+<figure>
+  <img src="../assets/fig-resolution-ja.svg" alt="Anima のデータセット 2 本の解像度分布">
+  <figcaption>図 6 Anima の学習データセット 2 本の解像度分布（本記事の集計）。蘇清寒 n=196（表紙を除く）、穆寧雪 n=238。解像度は元ファイルのピクセル寸法、数値は各サイズの枚数である。</figcaption>
 </figure>
 
 ### 6.2 比較の条件
@@ -270,11 +316,10 @@ MOSS の時とは正反対で、学習率を 2e-5 に下げた今回は **最終
 ### 7.3 結論
 
 同じベース・同じ構図・同じ seed でも、キャラクター LoRA を替えると変わるのは**顔だけではない**:環境の様式、服装の完全度、配色システム全体が一緒に動く。強度 1.0 ではデータセット画風によるプロンプトの侵食は本物で、「何を着るか」という明確な指示さえ書き換えられる。これは 6 節の穆寧雪版でセーターが滑り落ちたのと同じ現象である。思い通りの出力を得るには、強度、服装プロンプトの重み、seed に試行錯誤の余地を残しておく必要がある。
-
 ## 参考文献 / 尾注
 
-1. Hu, E. J. et al. *LoRA: Low-Rank Adaptation of Large Language Models*. arXiv:2106.09685, 2021. [https://arxiv.org/abs/2106.09685](https://arxiv.org/abs/2106.09685) (2026-12-07 閲覧)
-2. CircleStone Labs. *Anima* モデルカード. Hugging Face. [https://huggingface.co/circlestone-labs/Anima](https://huggingface.co/circlestone-labs/Anima) (2026-12-07 閲覧)
-3. OpenMOSS Team. *MOSS-Image-Base* モデルカード. Hugging Face. [https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base](https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base) (2026-12-07 閲覧)
-4. ModelScope. *DiffSynth-Studio*. GitHub. [https://github.com/modelscope/DiffSynth-Studio](https://github.com/modelscope/DiffSynth-Studio) (2026-12-07 閲覧)
-5. NVIDIA. *Cosmos-Predict2-2B-Text2Image*. Hugging Face. [https://huggingface.co/nvidia/Cosmos-Predict2-2B-Text2Image](https://huggingface.co/nvidia/Cosmos-Predict2-2B-Text2Image) (2026-12-07 閲覧)
+<p class="ref-item" id="ref-1">1. Hu, E. J. et al. <em>LoRA: Low-Rank Adaptation of Large Language Models</em>. arXiv:2106.09685, 2021. <a href="https://arxiv.org/abs/2106.09685">https://arxiv.org/abs/2106.09685</a> (2026-12-07 閲覧)</p>
+<p class="ref-item" id="ref-2">2. CircleStone Labs. <em>Anima</em> モデルカード. Hugging Face. <a href="https://huggingface.co/circlestone-labs/Anima">https://huggingface.co/circlestone-labs/Anima</a> (2026-12-07 閲覧)</p>
+<p class="ref-item" id="ref-3">3. OpenMOSS Team. <em>MOSS-Image-Base</em> モデルカード. Hugging Face. <a href="https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base">https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base</a> (2026-12-07 閲覧)</p>
+<p class="ref-item" id="ref-4">4. ModelScope. <em>DiffSynth-Studio</em>. GitHub. <a href="https://github.com/modelscope/DiffSynth-Studio">https://github.com/modelscope/DiffSynth-Studio</a> (2026-12-07 閲覧)</p>
+<p class="ref-item" id="ref-5">5. NVIDIA. <em>Cosmos-Predict2-2B-Text2Image</em>. Hugging Face. <a href="https://huggingface.co/nvidia/Cosmos-Predict2-2B-Text2Image">https://huggingface.co/nvidia/Cosmos-Predict2-2B-Text2Image</a> (2026-12-07 閲覧)</p>
