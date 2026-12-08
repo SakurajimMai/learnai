@@ -1,41 +1,29 @@
 ---
 layout: default
-title: 検索
+title: Search
 ---
 
-## 検索
+## Search
 
-<input id="q" type="search" placeholder="タイトル・タグ・本文から記事を検索…" aria-label="記事を検索" autocomplete="off">
-<p id="searchMeta" class="search-meta" aria-live="polite"></p>
+<input id="q" type="search" placeholder="記事を検索…" autocomplete="off">
 <ul id="results"></ul>
 <script>
-const q = document.getElementById('q'), meta = document.getElementById('searchMeta'), box = document.getElementById('results');
-let data = [], ready = false, loadErr = false;
-fetch('search.json')
-  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-  .then(d => { data = d; ready = true; if (q.value.trim()) run(); })
-  .catch(() => { loadErr = true; if (q.value.trim()) run(); else meta.textContent = '検索インデックスの読み込みに失敗しました。後ほど再試行してください。'; });
+const q = document.getElementById('q'), box = document.getElementById('results');
+let data = [];
+fetch('search.json').then(r => r.json()).then(d => { data = d; });
 function run() {
   const s = q.value.trim().toLowerCase();
   box.innerHTML = '';
-  if (!s) { meta.textContent = ''; return; }
-  if (loadErr) { meta.textContent = '検索インデックスの読み込みに失敗しました。後ほど再試行してください。'; return; }
-  if (!ready) { meta.textContent = '検索インデックスを読み込み中…'; return; }
+  if (!s) return;
   const hits = data.filter(p => (p.title + ' ' + (p.tags || []).join(' ') + ' ' + (p.topic || '') + ' ' + p.content).toLowerCase().includes(s));
-  meta.textContent = hits.length ? hits.length + ' 件の記事が見つかりました' : '該当する記事はありません';
+  if (!hits.length) { box.innerHTML = '<li>結果がありません</li>'; return; }
   hits.forEach(p => {
     const li = document.createElement('li');
-    li.appendChild(document.createTextNode(p.date + ' · '));
+    li.textContent = p.date + ' · ';
     const a = document.createElement('a');
     a.href = p.url;
     a.textContent = p.title;
     li.appendChild(a);
-    if (p.tags && p.tags.length) {
-      const span = document.createElement('span');
-      span.className = 'result-tags';
-      span.textContent = p.tags.map(t => '#' + t).join(' ');
-      li.appendChild(span);
-    }
     box.appendChild(li);
   });
 }

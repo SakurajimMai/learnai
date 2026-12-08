@@ -1,9 +1,8 @@
 ---
 layout: default
 title: "LoRA Training Record"
-description: "A full record of three LoRA training runs on Colab G4 (2026-12-07): a photorealistic character LoRA on MOSS-Image and two anime character LoRAs on Anima — principles, parameters, validation results, and pitfalls."
+description: "A full record of three LoRA training runs on Colab G4 (2026-12-07): a photorealistic character LoRA on MOSS-Image and two anime character LoRAs on Anima — principles, parameters, validation results and pitfalls."
 article: true
-author: Brooks
 redirect_from:
   - /en/moss-image-lora-training.html
 date: 2026-12-07
@@ -11,347 +10,326 @@ tags: [lora, moss-image, anima, training]
 topic: Image Generation
 ---
 
+Other languages: [简体中文](../zh-Hans/lora-training-record.md) · [繁體中文](../zh-Hant/lora-training-record.md) · [日本語](../ja/lora-training-record.md)
+
 # LoRA Training Record
 
-<div class="abstract-box">
-  <p><strong>Abstract:</strong> This article documents three LoRA training runs completed on a Google Colab G4 instance on 7 December 2026: one photoreal-leaning character LoRA trained on the MOSS-Image base, and two anime character LoRAs trained concurrently on the Anima base. All three runs used rank 32, datasets of 196–238 images, 1,960–2,380 total steps, and wall-clock durations of roughly 24.4–33.0 minutes, yielding weights of roughly 102–155 MB. Validation shows that which checkpoint epoch performs best depends primarily on the learning rate: at 1e-4, the earliest sampled checkpoint (epoch-1, after Epoch 2) performed best and anatomical quality degraded steadily thereafter, whereas at 2e-5 the final checkpoint (epoch-4, after Epoch 5) performed best. At strength 1.0, character LoRAs also systematically rewrite clothing and environment constraints in the prompt. These findings indicate that for small-dataset character customization, LoRA achieves reversible, distributable adaptation at roughly one percent of the base model's storage footprint.</p>
-  <p><strong>Keywords:</strong> LoRA; diffusion models; MOSS-Image; Anima; fine-tuning</p>
-</div>
+**Abstract**:This article documents three LoRA training runs completed on a Google Colab G4 on 7 December 2026: a photoreal-leaning character LoRA on the MOSS-Image base, and two anime character LoRAs trained concurrently on the Anima base. All three runs used rank 32, datasets of 196–238 images, 1,960–2,380 total steps and 24–33 minutes each, and produced files of roughly 102–155 MB. Validation showed that which epoch yields the best checkpoint is governed mainly by the learning rate — at 1e-4 the first epoch was best and anatomy degraded steadily afterwards, whereas at 2e-5 the final epoch was best — and that at strength 1.0 a character LoRA systematically rewrites the clothing and environment specified in the prompt. The results support a simple claim: for small-dataset character customisation, LoRA buys reversible, distributable adaptation at roughly one percent of the base model's size.
 
-## 1. LoRA Principles, Roles, and Positioning
+**Keywords**:LoRA; diffusion models; MOSS-Image; Anima; fine-tuning
 
-### 1.1 Fundamental principle: freeze base weights, learn a low-rank delta
+> My first complete LoRA training run, recorded in full: the concepts, the process, and every parameter, validation result and pitfall from the session on a Colab G4.
+> Date: 2026-12-07 | Author: Brooks | Toolchain: Google Colab CLI + DiffSynth-Studio
 
-LoRA (Low-Rank Adaptation) was proposed by Hu et al. in 2021 <sup><a href="#ref-1">[1]</a></sup>. Full fine-tuning updates every weight of a large model, incurring high training cost and producing a full-sized checkpoint for every derivative variant. LoRA builds on a structural observation: **the weight update <span>&#92;(&#92;Delta W&#92;)</span> required to adapt to a downstream task is itself low-rank** and can be approximated by the product of two small matrices:
+---
 
-- The original base weights <span>&#92;(W&#92;)</span> remain **frozen** and receive no gradient updates
-- A parallel low-rank branch <span>&#92;(&#92;Delta W = BA&#92;)</span> is attached alongside <span>&#92;(W&#92;)</span>: <span>&#92;(A&#92;)</span> projects inputs down to rank <span>&#92;(r&#92;)</span>, and <span>&#92;(B&#92;)</span> projects back up, where <span>&#92;(r &#92;ll &#92;min(d, k)&#92;)</span> (all three runs here set <span>&#92;(r = 32&#92;)</span>)
-- Training updates only <span>&#92;(A&#92;)</span> and <span>&#92;(B&#92;)</span>; the effective weight is <span>&#92;(W + (&#92;alpha / r)&#92;,&#92;Delta W&#92;)</span>, where <span>&#92;(&#92;alpha&#92;)</span> is a scaling constant
-- At inference time there are two deployment modes: **merge** <span>&#92;(&#92;Delta W&#92;)</span> back into <span>&#92;(W&#92;)</span> (zero added latency), or **side-load** it as a standalone patch whose strength can be scaled live and detached at will — image-generation workflows predominantly use the latter
+## 1. What LoRA is: the principle, what it does, and why it exists
 
-Written formally, the low-rank decomposition is given in Eq. (1), where <span>&#92;(d&#92;)</span> and <span>&#92;(k&#92;)</span> are the dimensions of the original weight matrix and <span>&#92;(r&#92;)</span> is the LoRA rank:
+### 1.1 The principle: freeze the base weights, learn a low-rank delta
+
+LoRA (Low-Rank Adaptation) was proposed by Hu et al. in 2021 <sup><a href="#ref-1">[1]</a></sup>. The problem it solves: full fine-tuning updates every weight of a large model — expensive to train, and the result is another full-size model. LoRA starts from an observation: **the weight change ΔW needed to adapt to a new task is itself "low-rank"**, so it can be approximated by the product of two small matrices:
+
+- The original weights W stay **frozen** and are never updated
+- A side branch is attached in parallel: ΔW = B·A. A first projects down to `rank` dimensions, B projects back up; the rank is far smaller than the original matrix dimensions (all three LoRAs in this article use rank 32, i.e. <span>&#92;(r &#92;ll &#92;min(d, k)&#92;)</span>)
+- Training updates only A and B; the effective weight is W + (alpha / rank)·ΔW, where **alpha** is a scaling factor
+- At load time there are two options: **merge** ΔW back into W (no extra inference latency), or keep it as a separate **side-loaded** file whose strength can be adjusted live and removed at any time — the image-generation ecosystem uses the latter
+
+Written as formulas, the low-rank decomposition is Eq. (1) (where d and k are the dimensions of the original weight matrix and r is the LoRA rank):
 
 <div class="eq"><span class="eq-math">&#92;[ &#92;Delta W = BA,&#92;quad W &#92;in &#92;mathbb{R}^{d &#92;times k},&#92;; B &#92;in &#92;mathbb{R}^{d &#92;times r},&#92;; A &#92;in &#92;mathbb{R}^{r &#92;times k},&#92;; r &#92;ll &#92;min(d,&#92;, k) &#92;]</span><span class="eq-num">(1)</span></div>
 
-The forward pass of a layer augmented with a LoRA branch is Eq. (2), where <span>&#92;(x&#92;)</span> is the layer input, <span>&#92;(h&#92;)</span> is the output, and the <span>&#92;(&#92;alpha / r&#92;)</span> factor gives rise to the inference-time strength multiplier:
+One layer's forward pass with the LoRA branch is Eq. (2) — x is the layer's input, h its output, and the α/r factor is exactly where the inference-time strength knob comes from:
 
 <div class="eq"><span class="eq-math">&#92;[ h = Wx + &#92;frac{&#92;alpha}{r}&#92;, BAx &#92;]</span><span class="eq-num">(2)</span></div>
 
-From the matrix dimensions in Eq. (1), full fine-tuning updates <span>&#92;(dk&#92;)</span> parameters whereas a LoRA branch trains only <span>&#92;(r(d + k)&#92;)</span> parameters, as summarized in Eq. (3):
+Eq. (2) also yields the parameter counts: full fine-tuning updates dk parameters, a LoRA trains only r(d + k), the two sides of Eq. (3):
 
 <div class="eq"><span class="eq-math">&#92;[ N&#95;{&#92;mathrm{full}} = dk, &#92;qquad N&#95;{&#92;mathrm{LoRA}} = r(d + k) &#92;]</span><span class="eq-num">(3)</span></div>
 
-As a concrete illustration, setting <span>&#92;(d = k = 1024&#92;)</span> and <span>&#92;(r = 32&#92;)</span> in Eq. (3) yields a LoRA parameter count of roughly 6.25% of the full matrix. Note that this arithmetic is strictly an **illustrative example** to convey order of magnitude — not the actual tensor dimensions of any model evaluated here; for measured file footprints, see Figure 1.
+A concrete number: with d = k = 1024 and r = 32, Eq. (3) gives a LoRA parameter count of about 6.25% of the full one. Note that this is an **illustrative example**, meant only to fix the order of magnitude — not the actual dimensions of any model in this article; for the real models, see the delivered file sizes in Figure 1.
 
-When merging the delta back into the base weights for inference, the fused matrix <span>&#92;(W'&#92;)</span> follows Eq. (4) with the same shape as the original layer and no extra inference overhead, whereas leaving the adapter side-loaded preserves live scaling and instant detachment as used in this study's workflow:
+Finally, merging the delta back into the original weights at inference time gives W′ as in Eq. (4) — the same shape as an ordinary weight, with no added inference latency; leaving it side-loaded instead keeps the live strength knob and the option to detach it at any time, which is what the image-generation workflow in this article uses:
 
 <div class="eq"><span class="eq-math">&#92;[ W' = W + &#92;frac{&#92;alpha}{r}&#92;, BA &#92;]</span><span class="eq-num">(4)</span></div>
 
-In short, the base model acts as the artist while the LoRA serves as a modular reference sheet — keeping the artist intact while injecting targeted visual priors.
+In one sentence: the base model is the artist; the LoRA is a reference sheet you hand them — same artist, new reference material.
 
-### 1.2 Functional categories and strength control
+### 1.2 What it is for: characters, styles, and one strength knob
 
-What a LoRA encodes depends directly on its training distribution. The adapters examined in this study represent the two primary categories in image generation:
+What a LoRA learns depends on what you feed it. The examples in this article cover the two main uses:
 
-- **Character LoRAs**: trained on images of a single character to compress identity and appearance traits into low-rank weights. All three self-trained adapters here belong to this category: `leeai_renqi` (MOSS, photoreal-leaning), `su_qinghan`, and `mu_ningxue`. Including the consistent training **trigger word** (e.g., `su_qinghan`) in the prompt activates the learned character identity
-- **Style LoRAs**: trained on images sharing a distinct visual rendering style so the patch learns texture and lighting rather than identity. Our external reference is bantan's taffy-style LoRA: when applied to Anima, subject, clothing, and composition remain stable while the rendering shifts to a glossy painterly finish (Figure 7(d))
+- **Character LoRAs**: trained on many images of one character, they compress "what this person looks like" into the patch. All three LoRAs here are of this kind: `leeai_renqi` (MOSS, photoreal-leaning), `su_qinghan`, and `mu_ningxue`. At inference time, putting the **trigger word** (the token used consistently in the training captions, e.g. `su_qinghan`) into the prompt "wakes the character up"
+- **Style LoRAs**: trained on images sharing one texture or look, the patch learns the look itself. The external example here is bantan's taffy-style LoRA: loaded onto Anima, the person, clothes and scene stay the same, but the glossy, painterly finish changes completely (see image ④ in the six-way comparison in Section 6)
 
-**Strength** is the primary inference control scaling the contribution of <span>&#92;(&#92;Delta W&#92;)</span>. Values that are too low fail to express the character or style, while values that are too high override unrelated prompt constraints. Empirically, at strength 1.0 the `mu_ningxue` LoRA rewrote an everyday knit sweater into an off-shoulder low-cut top (Figure 7(f)), and in matched-composition trials even collapsed a dress into straps (Section 7.1). The bantan style LoRA specifies a reference strength of 0.95–1.0; our comparison uses 0.95.
+**Strength** is the most important knob at inference time: it scales how much ΔW contributes. Too low and the character or style does not show; too high and the patch overrides the prompt — measured here: at strength 1.0 the Mu Ningxue LoRA rewrote an everyday knit sweater into an off-shoulder low-cut top (Section 6), and in the matched-composition tests it even turned a dress into straps (Section 7). The bantan style LoRA's example strength is 0.95–1.0; the comparison here uses 0.95.
 
-### 1.3 Comparison with full fine-tuning
+### 1.3 Why LoRA instead of full fine-tuning
 
-The practical trade-offs between full fine-tuning and LoRA are summarized in Table 1.
+<p class="table-caption">Table 1. Full fine-tuning vs. LoRA</p>
 
-<p class="table-caption">Table 1. Engineering comparison of full fine-tuning vs. LoRA</p>
-
-| Dimension | Full fine-tuning | LoRA |
+| | Full fine-tuning | LoRA |
 |---|---|---|
-| Trainable parameters | All base weights (billions) | Only the low-rank matrices <span>&#92;(A&#92;)</span> and <span>&#92;(B&#92;)</span> |
-| Output size (measured here) | Entire base checkpoint: Anima 4.18 GB, MOSS 27.23 GB | ~102 MB (~98 MiB) for Anima; ~155 MB for MOSS (Table 5) |
-| Dataset requirement | Typically substantially larger | 196–238 images sufficed for usable character LoRAs here |
-| Base preservation | Risk of catastrophic forgetting of prior capabilities | Base weights frozen; removing the LoRA restores baseline behavior |
-| Distribution and composition | One multi-gigabyte checkpoint per variant | Compact files easy to share (e.g., on Civitai) and stackable |
+| Trainable parameters | Every weight of the base (billions) | Only the two small A and B matrices |
+| Output size (measured here) | A whole base model: Anima 4.18 GB, MOSS 27.2 GB | About 98 MB for the Anima LoRAs, 155 MB for the MOSS one |
+| Training data | Usually far more | 196–238 images were enough for a usable character LoRA here |
+| Damage to the base | Risk of catastrophic forgetting: learn the new, lose some of the old | Base weights frozen; remove the LoRA and the model is exactly as before |
+| Sharing and stacking | One model, one huge file | Small files are easy to share (Civitai hosts a large LoRA ecosystem) and several can be stacked |
 
-As Table 1 shows, LoRA's advantage is not a higher fitting ceiling, but **low cost, reversibility, and portability** — making it the standard adaptation format in image-generation workflows.
+As Table 1 shows, LoRA is not "a stronger fine-tune" — it is a **cheap, reversible, distributable** one, which is why it became the de facto standard in the image-generation community.
 
-Figure 1 visualizes the storage gap directly: each LoRA artifact sits two to three orders of magnitude below its base model.
+The size gap is easier to grasp as a chart: as Figure 1 shows, a LoRA and its base model sit two to three orders of magnitude apart.
 
 <figure>
-  <img src="../assets/fig-size-en.svg" alt="Bar chart comparing LoRA file sizes and base-model sizes on a logarithmic scale">
-  <figcaption>Figure 1. LoRA file size vs. base-model size (measured in this study). A logarithmic vertical axis is used because the pairs differ by factors of roughly 41–175, which would render the LoRA bars nearly invisible on a linear scale; decimal measurements are labeled atop each bar. The MOSS-Image base is roughly ×175 its LoRA (27.23 GB ÷ 155 MB), and the Anima base is roughly ×41 (4.18 GB ÷ 102 MB).</figcaption>
+  <img src="../assets/fig-size-en.svg" alt="LoRA file size versus base-model size (log scale)">
+  <figcaption>Figure 1. LoRA file size versus base-model size (measured in this article). The vertical axis is logarithmic: the two pairs differ by factors of roughly 40–175, so on a linear scale the LoRA bars would be nearly invisible; actual values are labelled on each bar. In ratio terms, the MOSS-Image base is about ×175 its LoRA (27.23 GB ÷ 155 MB) and the Anima base about ×41 (4.18 GB ÷ 102 MB).</figcaption>
 </figure>
 
-## 2. General Training Workflow
 
-Training a character or style LoRA on a diffusion transformer (DiT) model follows a seven-stage workflow:
+## 2. How to train one (general process)
 
-1. **Curate the dataset**: collect images of the target character or style (dozens to a few hundred); visual quality and identity consistency matter more than raw volume
-2. **Author captions**: pair every image with a text description containing the trigger word; either a uniform template or per-image captions work, with per-image descriptions offering better pose and outfit disentanglement
-3. **Select the raw base**: train on the **un-distilled Base checkpoint** rather than SFT or distilled variants (such as Turbo or Aesthetic); keep the text encoder frozen and train only the DiT backbone
-4. **Configure core hyperparameters**: tune rank, learning rate, epochs, and dataset repeats
-5. **Execute training**: save a checkpoint at the end of every epoch
-6. **Run controlled validation**: generate comparisons across baseline (no LoRA), every checkpoint epoch, and multiple inference strengths under an **identical prompt and random seed** — the final epoch is not universally optimal when overfitting occurs
-7. **Verify key format and export**: ensure weight key conventions match the target inference engine and ship standard `.safetensors` files
+1. **Prepare a dataset**: collect images of the target character/style (dozens to a few hundred). Quality and consistency matter more than quantity
+2. **Caption them**: write a text description for every image and include the trigger word in all of them. Per-image captions are more accurate than one uniform caption
+3. **Pick the right base**: train on the **raw Base version**, not a distilled/fine-tuned one (such as SFT or Turbo). Keep the text encoder frozen; train only the DiT
+4. **Set the parameters**: rank, learning rate, epochs, and dataset repeats are the four that matter most
+5. **Train**: save one checkpoint per epoch
+6. **Validate and pick the winner**: with the **same prompt and same seed**, generate comparisons — no LoRA vs. each epoch vs. different strengths — and pick the best. The last epoch is often *not* the best; overfitting is common
+7. **Ship it**: export the winner as a standard `.safetensors` file, ready to share on platforms like Civitai
 
-## 3. Base Model Comparison: MOSS-Image vs. Anima
+## 3. Two base models: how MOSS-Image and Anima differ
 
-The three LoRAs documented here target two structurally distinct base architectures — **MOSS-Image** and **Anima** — whose specifications are compared in Table 2.
+The three LoRAs in this article were trained on two base models that are entirely different beasts (see Table 2):
 
-<p class="table-caption">Table 2. Comparison of MOSS-Image and Anima base models</p>
+<p class="table-caption">Table 2. MOSS-Image vs. Anima</p>
 
 | Dimension | MOSS-Image | Anima |
 |---|---|---|
-| Origin | OpenMOSS Team <sup><a href="#ref-3">[3]</a></sup> | CircleStone Labs in collaboration with Comfy Org <sup><a href="#ref-2">[2]</a></sup> |
-| Architecture | ~5B single-stream DiT + Qwen3.5-9B text encoder + FLUX.2 small VAE | 2B (derived from NVIDIA Cosmos-Predict2-2B <sup><a href="#ref-5">[5]</a></sup>) + Qwen3-0.6B encoder + Qwen Image VAE |
-| Positioning | General text-to-image: natural-language prompts, strong long-text rendering, JSON layout control | Anime/illustration specialist: primarily Danbooru-style tags, also supports natural language |
-| Base checkpoint size | Base 27.23 GB | Base 4.18 GB (single file, natively supported in ComfyUI) |
-| License | Weights and code under Apache-2.0 <sup><a href="#ref-3">[3]</a></sup> | CircleStone non-commercial license: model itself is non-commercial, but **generated images may be used commercially** <sup><a href="#ref-2">[2]</a></sup> |
-| Variant split | Base for LoRA training; SFT for generation | Base for LoRA training; Aesthetic / Turbo for generation |
+| Origin | The OpenMOSS team <sup><a href="#ref-3">[3]</a></sup> | CircleStone Labs, in collaboration with Comfy Org <sup><a href="#ref-2">[2]</a></sup> |
+| Architecture | ~5B single-stream DiT + Qwen3.5-9B text encoder + FLUX.2 small VAE | 2B, derived from NVIDIA Cosmos-Predict2-2B <sup><a href="#ref-5">[5]</a></sup>, + Qwen3-0.6B encoder + Qwen Image VAE |
+| Positioning | General text-to-image: natural-language prompts, strong long-text rendering, JSON layout control | Anime/illustration specialist: primarily Danbooru-style tags, natural language also supported |
+| Base size | Base checkpoint 27.23 GB | Base checkpoint 4.18 GB (single file, natively supported in ComfyUI) |
+| License | Weights and code under Apache-2.0 <sup><a href="#ref-3">[3]</a></sup> | CircleStone non-commercial license: the model itself is non-commercial only, but **generated images may be used commercially** <sup><a href="#ref-2">[2]</a></sup> |
+| Version split | Base for LoRA training, SFT for generation | Base for LoRA training, Aesthetic / Turbo for generation |
 
-Across training and deployment, four practical differences emerged between the two bases (observed runs and official model cards):
+**How training them felt different (measured here)**:
 
-- **Learning-rate sensitivity diverges sharply**: MOSS used 1e-4, whereas Anima's official guide recommends starting rank 32 at 2e-5 <sup><a href="#ref-2">[2]</a></sup>. Their overfitting trajectories mirrored this choice — MOSS at 1e-4 degraded steadily after `epoch-1`, while Anima at 2e-5 improved through the final `epoch-4`
-- **Shared training boundary**: both bases require training only the DiT on the **Base** checkpoint with the text encoder frozen; DiffSynth-Studio <sup><a href="#ref-4">[4]</a></sup> provides official scripts for both
-- **Asymmetric key-format requirement**: MOSS LoRA weights load directly, whereas DiffSynth outputs Anima LoRAs in PEFT key naming that ComfyUI ignores until converted to kohya format (Section 6.1)
-- **Anima LLM-adapter caution**: official documentation warns against training the LLM adapter independently (`llm_adapter_lr=0` in diffusion-pipe) <sup><a href="#ref-2">[2]</a></sup> because excessive sensitivity easily destabilizes generation priors
+- **Learning rates are worlds apart**: 1e-4 for MOSS; Anima's official example suggests starting rank 32 at 2e-5 <sup><a href="#ref-2">[2]</a></sup>. The outcomes were opposite, too — MOSS at 1e-4 overfit and collapsed by the last epoch (epoch-1 was best), while Anima at 2e-5 was best at the final epoch (epoch-4)
+- **Common ground**: both must be trained on the **Base** checkpoint, with the text encoder frozen and only the DiT trained; DiffSynth-Studio <sup><a href="#ref-4">[4]</a></sup> ships official training examples for both
+- **The format trap is one-sided**: MOSS LoRA files work as-is; Anima LoRAs trained with DiffSynth come out with PEFT key names that ComfyUI cannot load — they must be converted to kohya format first (see Section 6)
+- **One official warning for Anima**: do not train its LLM adapter separately (`llm_adapter_lr=0` in diffusion-pipe) <sup><a href="#ref-2">[2]</a></sup> — it has an outsized effect on the output and is easy to damage
 
-On the inference side, the two Anima generation variants also exhibit a pronounced latency difference (Figure 2): at 832×1216, 10-step distillation in Turbo yields roughly a 2.6× speedup over 30-step Aesthetic.
+
+The measured speed gap between the two generation versions is just as clear (Figure 2): at the same 832×1216, Turbo's 10-step distillation buys roughly 2.6× the speed.
 
 <figure>
-  <img src="../assets/fig-speed-en.svg" alt="Horizontal bar chart of measured generation times for Anima Turbo v1.2 and Aesthetic v1.1">
-  <figcaption>Figure 2. Measured generation times for the two Anima inference models (832×1216, Colab G4, ComfyUI server-side execution time): Turbo v1.2 (10 steps) completed in 1.79 s vs. Aesthetic v1.1 (30 steps) in 4.64 s.</figcaption>
+  <img src="../assets/fig-speed-en.svg" alt="Measured generation time for the two Anima versions">
+  <figcaption>Figure 2. Measured generation time for the two Anima generation versions (832×1216, Colab G4, server-side execution time in ComfyUI): Turbo v1.2 (10 steps), 1.79 s; Aesthetic v1.1 (30 steps), 4.64 s.</figcaption>
 </figure>
 
-## 4. MOSS-Image Photoreal Character LoRA Run
+## 4. This run: a MOSS-Image LoRA
 
-This section records the environment (Table 3), training configuration (Table 4), validation findings, and deliverable metadata (Table 5) for the `leeai_renqi` adapter.
+This section records that run's environment (see Table 3), parameters (see Table 4) and deliverable (see Table 5).
 
-### 4.1 Experimental environment and toolchain
+### 4.1 Environment
 
-<p class="table-caption">Table 3. Training environment for the MOSS-Image LoRA run</p>
+<p class="table-caption">Table 3. Environment of this training run</p>
 
-| Item | Specification |
+| Item | Details |
 |---|---|
-| Cloud GPU session | Google Colab G4 (pay-as-you-go, 12.35 units/hour) |
-| GPU hardware | NVIDIA RTX PRO 6000 Blackwell, 96 GB VRAM |
-| CPU / RAM / Disk | AMD EPYC 9B45, 48 cores / ~177 GB RAM / 253 GB disk |
-| Training framework | DiffSynth-Studio (isolated Python venv) |
+| Cloud GPU | Google Colab G4 session (pay-as-you-go, 12.35 units/hour) |
+| GPU | NVIDIA RTX PRO 6000 Blackwell, 96 GB VRAM |
+| CPU / RAM / Disk | AMD EPYC 9B45, 48 cores / ~177 GB / 253 GB |
+| Training framework | DiffSynth-Studio (in its own venv) |
 | Base model | OpenMOSS-Team/MOSS-Image-Base (27.23 GB) |
-| Orchestration | Remote execution via local `colab` CLI |
+| Driven from | The local `colab` CLI |
 
-### 4.2 Dataset and captioning
+### 4.2 Dataset
 
-- **Source collection**: [LeeAi] *Renqi Shihua #1* — **214 vertical portrait images** (~79 MB archive)
-- **Uniform caption**: every image received the identical string:
+- Source set: [LeeAi] *Renqi Shihua #1* — **214 vertical images** (~79 MB)
+- One uniform caption for every image:
   `leeai_renqi, a photorealistic vertical portrait illustration of a beautiful mature married woman, highly detailed, soft lighting`
-- **Trigger word**: `leeai_renqi`
-- **Training resolution**: dynamic bucketing capped at approximately 1 megapixel
+- Trigger word: **`leeai_renqi`**
+- Training resolution: dynamic, capped at roughly 1 megapixel
 
-### 4.3 Training hyperparameters and outputs
+### 4.3 Training parameters
 
-<p class="table-caption">Table 4. Training parameters and measured run metrics for MOSS-Image LoRA</p>
+<p class="table-caption">Table 4. Training parameters of the MOSS-Image LoRA</p>
 
 | Parameter | Value |
 |---|---|
 | LoRA rank | 32 |
 | Learning rate | 1e-4 |
-| Trainable modules | DiT backbone only; text encoder frozen |
+| Training scope | DiT only; text encoder frozen |
 | Dataset repeats | 2 |
 | Epochs | 5 |
-| Total optimization steps | 214 × 2 × 5 = **2,140 steps** |
-| Mean throughput | ~1.08 it/s |
-| Wall-clock time | ~**33.0 minutes** (including a 1-minute, 16-image smoke test) |
-| Saved checkpoints | 5 files (`epoch-0` through `epoch-4`), ~155.4 MB each |
+| Total steps | 214 × 2 × 5 = **2,140 steps** |
+| Speed | ~1.08 it/s |
+| Wall time | ~**33 minutes** (including a 1-minute smoke test on 16 images) |
+| Output | 5 checkpoints (epoch-0 to epoch-4), 155.4 MB each |
 
-### 4.4 Validation and checkpoint selection
+### 4.4 Validation and selection (the key findings)
 
-Using an identical prompt and fixed random seed, checkpoints `epoch-1`, `epoch-2`, and `epoch-3` (at strength 1.0) plus `epoch-4` (at strength 0.7) were evaluated side by side:
+Using the same prompt and seed, I compared epoch-1/2/3 (strength 1.0) and epoch-4 (strength 0.7):
 
-- **Anatomical distortion worsened monotonically with later epochs**: `epoch-2` already showed visible proportion drift, and `epoch-3` exhibited the severest structural breakdown
-- **Reducing inference strength could not rescue learned distortion**: lowering `epoch-4` to strength 0.7 failed to restore limb coherence, confirming that defective priors were baked into the weights rather than caused by scaling alone
-- **Selection outcome**: among all evaluated checkpoints, **`epoch-1` (end of Epoch 2) produced the cleanest, most plausible anatomy** and was selected for release
+- **The later the epoch, the worse the anatomy** — epoch-2 was already visibly distorted; epoch-3 was the most broken
+- Lowering epoch-4 to 0.7 strength did not fix it: the distortion was *learned*, not a strength problem
+- **Epoch-1 was the cleanest, with the most coherent anatomy** — and was chosen as the final version
 
-### 4.5 Limitations and v2 iteration plan
+### 4.5 Known issues and the v2 plan
 
-- **Root cause**: the source images are themselves AI-generated and contain exaggerated, anatomically implausible poses; the LoRA absorbed those structural priors alongside the visual style — dataset quality caps output quality
-- **Residual artifact**: even `epoch-1` occasionally produces anatomical errors in full-body framing
-- **v2 improvement plan (ordered by expected payoff)**:
-  1. **Filter the dataset** for anatomical plausibility and discard severely distorted samples
-  2. Replace the uniform caption with **per-image captions** (explicitly separating pose, clothing, and background)
-  3. Train more gently via fewer steps or a lower learning rate
+- **Root cause**: the source data is itself AI-generated and contains many exaggerated, distorted bodies — the LoRA learned those wrong body priors too. Data quality is the ceiling
+- Even epoch-1 still shows implausible anatomy in full-body compositions
+- **v2 plan (in order of expected payoff)**:
+  1. **Filter the dataset** by anatomical plausibility; drop the most distorted images
+  2. **Caption each image individually** (pose / clothing / scene) instead of one uniform caption
+  3. Train more gently (fewer steps or a lower learning rate)
 
-### 4.6 Deliverable specification
+### 4.6 Deliverable
 
-<p class="table-caption">Table 5. Deliverable metadata (leeai_renqi LoRA)</p>
+<p class="table-caption">Table 5. Deliverable (the leeai_renqi LoRA)</p>
 
 | Item | Details |
 |---|---|
-| Filename | `leeai_renqi_moss_lora.safetensors` (`epoch-1`) |
-| Exact size | 155,380,424 bytes (~155 MB) |
+| File | `leeai_renqi_moss_lora.safetensors` (= epoch-1) |
+| Size | 155,380,424 bytes |
 | SHA-256 | `3d913322a21bf5dc539f201b0fcb98f7cfcc6137f0910413c517a3903adfe39d` |
 | Trigger word | `leeai_renqi` |
-| Recommended inference settings | Strength 1.0, 50 steps, CFG 3.0 (MOSS official defaults) |
-| Target platform | civitai.red (base category: **MOSS Image**; Trained Words: `leeai_renqi` only) |
+| Recommended inference settings | Strength 1.0, 50 steps, CFG 3.0 (MOSS's official recommendation) |
+| Publishing target | civitai.red (base-model category: **MOSS Image**; the Trained Words field takes only `leeai_renqi`) |
 
-## 5. Reproduction Notes and Troubleshooting
+## 5. Pitfalls (read before reproducing)
 
-1. **Nested lists for local MOSS shards in DiffSynth**: `--model_paths` requires **nested lists** — one list containing the three transformer shards, one list containing the four text-encoder shards, and a single path for the VAE; passing a directory or flat file list causes model-type detection to fail
-2. **transformers 5.26 compatibility patch**: in `moss_image_text_encoder.py`, update `compute_default_rope_parameters(self.config, None)` to `compute_default_rope_parameters(self.config)` to avoid an argument-count error
-3. **Missing `pip` inside Colab venv**: use the preinstalled `uv` binary via `uv pip install --python <venv>/bin/python -e .`
-4. **Idle Colab GPU reclamation**: allocated high-memory GPU sessions left idle are reclaimed while still accruing compute billing; launch training immediately upon session allocation
+1. **Loading local MOSS weights in DiffSynth**: `--model_paths` must use **nested lists** — one list for the three transformer shards, one list for the four text-encoder shards, and the VAE as a single file. Passing directories or loose files fails model-type detection
+2. **transformers 5.26 compatibility**: in `moss_image_text_encoder.py`, change `compute_default_rope_parameters(self.config, None)` to `compute_default_rope_parameters(self.config)` — the extra argument raises an error
+3. **Colab venvs have no pip**: install with the machine's bundled `uv`: `uv pip install --python <venv>/bin/python -e .`
+4. **Idle Colab sessions get reclaimed**: a grabbed GPU session left idle is reclaimed while still billing — start real work within minutes of getting one
 
-## 6. Dual Anima Character LoRAs and Six-Way Comparison
+## 6. Sequel: Two Anima LoRAs and a Six-Way Senpai Comparison
 
-### 6.1 Concurrent training configuration and selection
+### 6.1 Two more LoRAs, this time on Anima
 
-Switching to **Anima-Base v1.0** (trained with DiffSynth's official Anima example, inferred in ComfyUI), **two character LoRAs were trained concurrently** on the same G4 instance (combined peak VRAM: 38 / 96 GB). Table 6 summarizes both runs.
+Switching the base to **Anima-Base v1.0** (trained with DiffSynth's official Anima example, inference in ComfyUI), **two trainings ran concurrently** on the same G4 (peak VRAM only 38/96 GB; summarized in Table 6):
 
-<p class="table-caption">Table 6. Summary of the two concurrent Anima LoRA runs</p>
+<p class="table-caption">Table 6. Summary of the two Anima LoRA runs</p>
 
-| LoRA | Dataset | Hyperparameters | Steps / wall time | Selected checkpoint |
+| LoRA | Dataset | Settings | Steps / time | Best checkpoint |
 |---|---|---|---|---|
-| `su_qinghan` | [XXAO] *Qingleng Shizun - Su Qinghan*, 196 images (title-text cover excluded) | rank 32, lr 2e-5, repeat 2 × 5 epochs | 1,960 steps / ~24.4 min (1,463 s) | **epoch-4** |
-| `mu_ningxue` | [Bantang Xiaofeizhu] *Contract Beast Mu Ningxue*, all 238 images | Same as above | 2,380 steps / ~27.0 min (~1,620 s) | **epoch-4** |
+| `su_qinghan` | [XXAO] "Qingleng Shizun - Su Qinghan", 196 images (cover excluded - it carries title text) | rank 32, lr 2e-5, repeat 2 × 5 epochs | 1,960 steps / ~24 min | **epoch-4** |
+| `mu_ningxue` | [Bantang Xiaofeizhu] "Contract Beast Mu Ningxue", all 238 images | same | 2,380 steps / ~27 min | **epoch-4** |
 
-In contrast to the MOSS run, lowering the learning rate to 2e-5 avoided overfitting collapse: comparing `epoch-0` and `epoch-4` showed the **final checkpoint (`epoch-4`) performed best** in both runs, confirming that whether the last epoch wins is governed primarily by learning rate. Note also that DiffSynth exports **PEFT key names**, which ComfyUI does not recognize until converted to **kohya format**.
+The opposite of the MOSS run: with the learning rate lowered to 2e-5, **the final epoch was the best, with no overfitting collapse** - whether the last epoch wins depends on the learning rate. Another pitfall: DiffSynth outputs **PEFT format**, which ComfyUI cannot load; it must be converted to **kohya format** first.
 
-Placed side by side (Figure 3), the three runs span similar dataset scales, step budgets, and durations, isolating base architecture and learning rate as the decisive experimental variables.
+
+Lining the three runs up side by side gives a sense of their scale (Figure 3): dataset size, steps and wall time are all in the same range — the base model and the learning rate are the real variables.
 
 <figure>
-  <img src="../assets/fig-training-en.svg" alt="Grouped bar chart comparing dataset images, total steps, and wall time across three LoRA runs">
-  <figcaption>Figure 3. Dataset size, total steps, and wall-clock duration across the three LoRA runs (measured here). All runs used rank 32, repeat 2, and 5 epochs; learning rates were 1e-4 for MOSS/leeai and 2e-5 for the two Anima runs. Wall time includes a 1-minute smoke test for MOSS, while the two Anima jobs ran concurrently on one GPU.</figcaption>
+  <img src="../assets/fig-training-en.svg" alt="Dataset size, total steps and wall time for the three LoRA runs">
+  <figcaption>Figure 3. Dataset size, total steps and wall time for the three LoRA runs (measured in this article). All three used rank 32, repeat 2 and 5 epochs; the learning rate was 1e-4 for MOSS/leeai and 2e-5 for the two Anima runs. Times are actual wall-clock values (the MOSS figure includes a 1-minute smoke test; the two Anima runs executed concurrently).</figcaption>
 </figure>
 
-Figure 4 synthesizes the qualitative checkpoint-selection trends from Sections 4.4 and 6.1. Note that this plot is a qualitative schematic based on visual inspection under matched prompts and seeds rather than a quantitative metric curve.
+Figure 4 draws the selection findings of Sections 4.4 and 6.1 together — note that it is not a measured curve, but a sketch of the visual-inspection conclusions.
 
 <figure>
-  <img src="../assets/fig-epoch-en.svg" alt="Qualitative chart of checkpoint quality vs. epoch across learning rates">
-  <figcaption>Figure 4. Optimal checkpoint location as a function of learning rate (qualitative assessment, dimensionless). Under identical prompts and seeds, MOSS (lr 1e-4) peaked at epoch-1 and degraded thereafter (epoch-4 at strength 0.7, hollow circle, did not recover); for Anima (lr 2e-5), epoch-0 and epoch-4 were evaluated (dashed line across unsampled intermediate epochs), with epoch-4 performing best.</figcaption>
+  <img src="../assets/fig-epoch-en.svg" alt="Where the best checkpoint falls, by learning rate (qualitative)">
+  <figcaption>Figure 4. Where the best checkpoint falls, as a function of learning rate (qualitative assessment). The vertical axis is the relative structural quality judged by eye under identical prompts and seeds — dimensionless, with no measurement scale, indicating trend only. MOSS (lr 1e-4) peaked at epoch-1 and degraded steadily afterwards (epoch-4, evaluated at strength 0.7, is the hollow point and did not recover); for Anima (lr 2e-5) only epoch-0 and epoch-4 were evaluated (dashed connector), and the final point was best.</figcaption>
 </figure>
 
-Figures 5 and 6 provide additional context on training throughput and input dataset geometry. Because `su_qinghan` and `mu_ningxue` executed concurrently on a single shared GPU, the `it/s` numbers in Figure 5 reflect order of magnitude only and must not be read as a direct speed ranking across architectures.
+Two more data angles. The first is training throughput (Figure 5): the three combinations differ in it/s, but Su Qinghan and Mu Ningxue were measured while running concurrently and sharing compute, so these numbers give an order of magnitude only and must not be read as a ranking of the models.
 
 <figure>
-  <img src="../assets/fig-throughput-en.svg" alt="Bar chart of measured training throughput in iterations per second across three runs">
-  <figcaption>Figure 5. Measured mean training throughput (it/s, measured here). MOSS/leeai averaged ~1.08 it/s (2,140 steps in ~33.0 min); Su Qinghan ~1.34 it/s (1,960 steps in 1,463 s); Mu Ningxue ~1.47 it/s (2,380 steps in ~1,620 s). The two Anima jobs shared one GPU concurrently, directly coupling their throughput.</figcaption>
+  <img src="../assets/fig-throughput-en.svg" alt="Measured training throughput of the three LoRA runs">
+  <figcaption>Figure 5. Measured training throughput of the three runs (it/s, this article's measurements). MOSS/leeai: about 1.08 it/s (2,140 steps in about 33 minutes); Su Qinghan: about 1.34 it/s (1,960 steps in 1,463 s); Mu Ningxue: about 1.47 it/s (2,380 steps in about 1,620 s). The two Anima runs executed concurrently on one shared GPU, so their throughputs influenced each other and are not directly comparable.</figcaption>
 </figure>
 
-For dataset resolution distribution (Figure 6), `su_qinghan` consists mainly of 1328×1944 vertical images whereas `mu_ningxue` is concentrated at 832×1216, yielding a noticeably different aspect-ratio mix.
+The second is the resolution distribution of the two Anima datasets (Figure 6): Su Qinghan's set is dominated by 1328×1944 vertical images, Mu Ningxue's by 832×1216, a clearly different mix of source aspect ratios.
 
 <figure>
-  <img src="../assets/fig-resolution-en.svg" alt="Grouped bar chart showing image resolution distributions of the two Anima datasets">
-  <figcaption>Figure 6. Source resolution distribution of the two Anima datasets (counted here). Su Qinghan n=196 (cover excluded), Mu Ningxue n=238; labels indicate source pixel dimensions and bars show image counts.</figcaption>
+  <img src="../assets/fig-resolution-en.svg" alt="Resolution distribution of the two Anima datasets">
+  <figcaption>Figure 6. Resolution distribution of the two Anima training datasets (counted for this article). Su Qinghan n=196 (after excluding the cover), Mu Ningxue n=238; resolutions are the source files' pixel dimensions and counts are images per size.</figcaption>
 </figure>
 
 ### 6.2 Comparison setup
 
-To evaluate how bases and adapters interact under an everyday prompt, all six configurations were tested on a shared "senpai" scene: **library setting, cream knit sweater, plaid long skirt, holding a stack of books**, with `seed = 0` throughout. MOSS used a natural-language prompt (50 steps / CFG 3.0), while Anima used a Danbooru-tag prompt (30 steps / CFG 4.0 / `er_sde`). Character-LoRA variants substituted the character trigger word while keeping clothing and environment fixed.
+One "senpai" scene, every LoRA at hand: **library, cream knit sweater, plaid long skirt, holding a stack of books**, seed 0 throughout; MOSS with a natural-language prompt (50 steps / CFG 3), Anima with a tag-style prompt (30 steps / CFG 4 / er_sde). In the character-LoRA versions the person becomes that character while outfit and scene stay fixed.
 
-### 6.3 Six-way comparison results
+### 6.3 The comparison
 
-The six resulting generations are arranged in Figure 7 (select any panel to inspect the full-resolution image).
+**1. MOSS + leeai_renqi (the original, this article's subject)**
 
-<figure class="fig-compare">
-  <div class="fig-grid cols-3">
-    <div class="fig-panel">
-      <a href="../assets/senpai-moss-lora.jpg"><img src="../assets/senpai-moss-lora.jpg" alt="Figure 7(a) Library scene generated by MOSS-Image with leeai_renqi LoRA at strength 1.0"></a>
-      <span class="fig-subcap">(a) MOSS + leeai_renqi (1.0)</span>
-    </div>
-    <div class="fig-panel">
-      <a href="../assets/senpai-moss-base.jpg"><img src="../assets/senpai-moss-base.jpg" alt="Figure 7(b) Library scene generated by bare MOSS-Image without LoRA"></a>
-      <span class="fig-subcap">(b) MOSS (no LoRA)</span>
-    </div>
-    <div class="fig-panel">
-      <a href="../assets/senpai-anima-base.jpg"><img src="../assets/senpai-anima-base.jpg" alt="Figure 7(c) Library scene generated by bare Anima without LoRA"></a>
-      <span class="fig-subcap">(c) Anima (no LoRA)</span>
-    </div>
-    <div class="fig-panel">
-      <a href="../assets/senpai-bantan.jpg"><img src="../assets/senpai-bantan.jpg" alt="Figure 7(d) Library scene generated by Anima with bantan taffy-style LoRA at strength 0.95"></a>
-      <span class="fig-subcap">(d) Anima + bantan (0.95)</span>
-    </div>
-    <div class="fig-panel">
-      <a href="../assets/senpai-su.jpg"><img src="../assets/senpai-su.jpg" alt="Figure 7(e) Library scene generated by Anima with su_qinghan LoRA at strength 1.0"></a>
-      <span class="fig-subcap">(e) Anima + su_qinghan (1.0)</span>
-    </div>
-    <div class="fig-panel">
-      <a href="../assets/senpai-mu.jpg"><img src="../assets/senpai-mu.jpg" alt="Figure 7(f) Library scene generated by Anima with mu_ningxue LoRA at strength 1.0"></a>
-      <span class="fig-subcap">(f) Anima + mu_ningxue (1.0)</span>
-    </div>
-  </div>
-  <figcaption>Figure 7. Six-way qualitative comparison on the shared library scene (<code>seed = 0</code>). MOSS runs used natural-language prompts (50 steps, CFG 3.0); Anima runs used tag prompts (30 steps, CFG 4.0, <code>er_sde</code>).</figcaption>
-</figure>
+![Senpai with MOSS + leeai LoRA](../assets/senpai-moss-lora.jpg)
 
-### 6.4 Qualitative analysis
+**2. MOSS, no LoRA**
 
-Comparing panels (a)–(f) in Figure 7 yields four main observations:
+![Senpai with bare MOSS](../assets/senpai-moss-base.jpg)
 
-- **Photorealism originates from `leeai_renqi`** (Figure 7(a) vs. 7(b)): without a LoRA, bare MOSS renders flat, clean anime shading; attaching `leeai_renqi` shifts lighting and skin texture strongly toward heavy photorealism
-- **Base model starting points differ** (Figure 7(b) vs. 7(c)): bare Anima exhibits richer painterly shading and higher baseline polish on illustration prompts than bare MOSS
-- **Style LoRAs isolate rendering shifts** (Figure 7(d) vs. 7(c)): adding `bantan` (0.95) preserves character layout and clothing semantics while transforming surface gloss, haze, and moody dark library lighting — producing the largest stylistic displacement of the six
-- **Character LoRAs differ in prompt invasiveness** (Figure 7(e) vs. 7(f)): at equal strength 1.0, `su_qinghan` swaps identity while preserving the knit sweater and setting; `mu_ningxue` overrides the everyday sweater into an off-shoulder low-cut top. Stronger, more uniform dataset priors override non-character prompt tokens more aggressively at full strength
+**3. Anima, no LoRA**
 
-In summary: bare Anima or `su_qinghan` best preserves clean everyday outfits; `bantan` delivers strong painterly atmosphere; `mu_ningxue` exhibits high character dominance requiring outfit-prompt care; and `leeai_renqi` is the sole adapter shifting output toward photorealism.
+![Senpai with bare Anima](../assets/senpai-anima-base.jpg)
 
-## 7. Matched-Composition Controlled Comparison (Su Qinghan vs. Mu Ningxue)
+**4. Anima + bantan taffy-style LoRA (0.95)**
 
-Whereas Section 6 spans two base models and prompt styles, this section isolates the character LoRA variable on a **single base (`Anima-Base`) under matched-composition prompts**. Both compositions are safe adaptations of external reference framing with full clothing specified. Group B enforces an identical seed (`seed = 21`) for both adapters; Group A initially tested both at `seed = 8` (where both collapsed clothing into chest straps) and compares `mu_ningxue` (`seed = 8` after adjustment) with `su_qinghan` (`seed = 18` after clothing-prompt reinforcement and seed change).
+![Senpai with Anima + bantan](../assets/senpai-bantan.jpg)
 
-### 7.1 Group A: red chaise (frontal, seated)
+**5. Anima + su_qinghan (1.0)**
 
-Figure 8 presents the frontal red-chaise comparison.
+![Senpai with Anima + Su Qinghan](../assets/senpai-su.jpg)
 
-<figure class="fig-compare">
-  <div class="fig-grid cols-2">
-    <div class="fig-panel">
-      <a href="../assets/ref-chaise-mu.jpg"><img src="../assets/ref-chaise-mu.jpg" alt="Figure 8(a) Mu Ningxue LoRA generated in the frontal red chaise composition at seed 8"></a>
-      <span class="fig-subcap">(a) mu_ningxue (seed 8)</span>
-    </div>
-    <div class="fig-panel">
-      <a href="../assets/ref-chaise-su.jpg"><img src="../assets/ref-chaise-su.jpg" alt="Figure 8(b) Su Qinghan LoRA generated in the frontal red chaise composition at seed 18"></a>
-      <span class="fig-subcap">(b) su_qinghan (seed 18)</span>
-    </div>
-  </div>
-  <figcaption>Figure 8. Group A (frontal seated red-chaise composition) generated on Anima-Base. After both adapters suffered clothing collapse at <code>seed = 8</code>, <code>su_qinghan</code> was recovered by strengthening clothing terms and switching to <code>seed = 18</code>.</figcaption>
-</figure>
+**6. Anima + mu_ningxue (1.0)**
 
-As Figure 8 shows, the overall framing remains nearly 1:1 while fine attributes diverge toward each training set: `su_qinghan` yields clearer facial definition without heavy blush obscuring the eyes, shifts the ribbon from blue to teal-green, and changes black rose stockings to white rose thigh-highs, at the cost of a missing skirt hem and greater leg exposure; `mu_ningxue` preserves the blue ribbon and fuller skirt coverage. Notably, at the initial shared `seed = 8`, both adapters collapsed the dress into twin chest straps — requiring explicit clothing-weight reinforcement and a seed change to recover.
+![Senpai with Anima + Mu Ningxue](../assets/senpai-mu.jpg)
 
-### 7.2 Group B: overhead bed composition (same seed 21)
+### 6.4 Conclusions
 
-Under a strictly fixed `seed = 21`, systematic shifts in background and outfit completeness are even clearer (Figure 9).
+- **What the leeai LoRA does is obvious** (1 vs 2): without it MOSS is flat, clean anime style; with it, the image is pulled toward heavy photorealism - the realism comes from the LoRA, not the base
+- **Different starting points** (2 vs 3): bare Anima is already more mature and more richly painted; for this subject it starts ahead
+- **bantan is a pure style LoRA** (4): same person, entirely different texture - gloss, haze, a moody dark library; the largest style shift of the six
+- **Character LoRAs differ in invasiveness** (5 vs 6): Su Qinghan's version swaps the person but keeps outfit and scene; Mu Ningxue's is the most dominant - its dataset style even rewrites the plain sweater into an off-shoulder, low-cut look. At the same strength 1.0, the stronger the dataset's style, the more it overrides the prompt
 
-<figure class="fig-compare">
-  <div class="fig-grid cols-2">
-    <div class="fig-panel">
-      <a href="../assets/ref-bed-mu.jpg"><img src="../assets/ref-bed-mu.jpg" alt="Figure 9(a) Mu Ningxue LoRA in the overhead prone bed composition at seed 21"></a>
-      <span class="fig-subcap">(a) mu_ningxue (seed 21)</span>
-    </div>
-    <div class="fig-panel">
-      <a href="../assets/ref-bed-su.jpg"><img src="../assets/ref-bed-su.jpg" alt="Figure 9(b) Su Qinghan LoRA in the overhead prone bed composition at seed 21"></a>
-      <span class="fig-subcap">(b) su_qinghan (seed 21)</span>
-    </div>
-  </div>
-  <figcaption>Figure 9. Group B (overhead prone composition, fixed <code>seed = 21</code>). Base model, composition prompt, and random seed are identical; only the character LoRA differs.</figcaption>
-</figure>
+In one line: **for clean everyday scenes pick bare Anima or the Su version; for texture pick bantan; for the strongest character flavor pick Mu Ningxue; leeai is the only one that walks toward photorealism.**
 
-In Figure 9, swapping only the LoRA rewrites the entire environment and pose: `su_qinghan` shifts the interior to Chinese architectural motifs (carved wooden headboard and Chinese lattice palace lanterns instead of Western bedside lamps), kicks the legs upward rather than lying flat, and applies a cohesive purple palette across forehead mark, lips, and nails with sharper facial clarity — again at the expense of a shorter, tighter skirt than `mu_ningxue`.
+## 7. Sequel II: matched-composition pairs (Su Qinghan vs. Mu Ningxue)
 
-### 7.3 Controlled-experiment takeaways
+The six-way comparison varied clothes and scene; this set is more of a lab experiment: **same base model (Anima-Base), same composition, same seed — only the LoRA changes**. Both compositions are safe adaptations of external reference images (only the camera work and setting were kept; clothing is complete).
 
-Holding base model, composition, and seed fixed demonstrates that swapping a character LoRA alters **far more than facial identity**: architectural motifs, garment coverage, and the surrounding color palette shift in lockstep with dataset priors. At strength 1.0, dataset erosion of explicit outfit and setting constraints is systematic (consistent with Figure 7(f)). Reliable production therefore requires iteration room across adapter strength, clothing-prompt weighting, and seed selection.
+### 7.1 Group A: the red chaise (frontal, seated, red curtains)
+
+**Mu Ningxue version (seed 8)**
+
+![Mu Ningxue, red chaise version](../assets/ref-chaise-mu.jpg)
+
+**Su Qinghan version (final, seed 18)**
+
+![Su Qinghan, red chaise version](../assets/ref-chaise-su.jpg)
+
+The composition is nearly 1:1, yet every detail belongs to its character: Su's face is clearer, her eyes are not eaten by blush, her air is cool and composed; her ribbon turned from blue to teal-green and the black rose-pattern stockings became white rose ones — at the cost of a missing skirt hem and more exposed leg. Mu takes the alluring route, keeps the blue ribbon, and her outfit stays more complete. One shared mishap: at seed 8 both versions failed the same way — the dress was pulled by the dataset style into two straps with an exposed chest — and both were fixed by strengthening the clothing prompt and changing the seed.
+
+### 7.2 Group B: overhead bed shot (prone, same seed 21)
+
+**Mu Ningxue version**
+
+![Mu Ningxue, overhead version](../assets/ref-bed-mu.jpg)
+
+**Su Qinghan version**
+
+![Su Qinghan, overhead version](../assets/ref-bed-su.jpg)
+
+Su's version re-styles the whole environment as Chinese: a carved wooden headboard and Chinese lattice palace lamps (Mu's are Western bedside lamps), legs kicked up behind her (Mu lies straight). Her purple system (forehead mark / lips / nails) is highly recognizable and her face is clearer. The cost is again the outfit: Su's dress came out shorter and tighter, while Mu's stayed more complete.
+
+### 7.3 Takeaways
+
+With the same base, composition and seed, swapping the character LoRA changes **more than the face**: the environment style, how complete the clothing stays, and the entire color system all move with it. At strength 1.0, the dataset style's erosion of the prompt is real — even an explicit instruction like what to wear gets rewritten, the same phenomenon as Mu's slipped sweater in Section 6. For controllable output, leave room to iterate on strength, clothing-prompt weight, and seed.
 
 ## 8. Conclusion
 
-Across the three training runs and multi-condition comparisons, four conclusions emerge:
+The measurements in this article support four conclusions:
 
-- **Small datasets and compact patches suffice for character customization**: 196–238 images, rank 32, ~2,000 steps, and under 35 minutes yield usable character LoRAs of roughly 102–155 MB — about 1/175 to 1/41 of base-model storage (Figure 1)
-- **Optimal epoch depends on learning rate and requires per-epoch validation**: at lr 1e-4 the earliest sampled checkpoint (`epoch-1`) was best and anatomy degraded thereafter, whereas at 2e-5 the final checkpoint (`epoch-4`) performed best (Figure 4). Saving every epoch and selecting under identical prompts and seeds prevents shipping overfit weights
-- **Character LoRAs rewrite beyond identity at strength 1.0**: garments, architectural setting, and color schemes all drift toward dataset priors (Figures 7–9), making strength, prompt-weight, and seed headroom essential for controllable generation
-- **Base selection follows task domain and license**: MOSS-Image suits photorealistic or general tasks and commercial Apache-2.0 workflows, whereas Anima excels at anime illustration, inference throughput, and low training cost under its non-commercial model license (Table 2)
+- **A small dataset and a light patch are enough for character customization**: 196–238 images, rank 32, about 2,000 steps and under half an hour produce a usable character LoRA; the result is about 102–155 MB, roughly 1/175–1/41 of the base model's size (Figure 1), so storage, distribution and rollback are all cheap.
+- **The best epoch is decided by the learning rate, and must be verified one by one**: at lr 1e-4 the first epoch was best and structure degraded afterwards; at 2e-5 the final epoch was best (Figure 4). The reliable workflow is to keep a checkpoint per epoch and select with the same prompt and seed.
+- **A character LoRA rewrites more than the character**: at strength 1.0, clothing, environment and the color system are rewritten by the dataset style (Sections 6 and 7). Controllable generation means leaving room to iterate on strength, prompt weight and seed.
+- **Choose the base by task and license**: for realistic or general subjects, or when commercial licensing matters, choose MOSS-Image (Apache-2.0); for anime subjects, generation speed and low cost, choose Anima — under its non-commercial license (Table 2).
 
-The scope of these findings has clear bounds: the three runs did not form an orthogonal hyperparameter sweep, checkpoint selection relied on qualitative visual inspection, and the conclusions apply specifically to small-dataset character and style LoRAs. Filtering anatomically distorted training samples, per-image detailed captioning, and systematic learning-rate ablations remain for follow-up work.
+The limitations are equally clear: the three runs were not a systematic hyperparameter comparison, epoch quality was judged qualitatively by eye, and the conclusions apply to the "small dataset + character/style LoRA" setting. Filtering structurally distorted dataset samples, per-image detailed captions and a systematic learning-rate comparison are left to a follow-up record.
 
-## References
+## References / Endnotes
 
 <p class="ref-item" id="ref-1">1. Hu, E. J. et al. <em>LoRA: Low-Rank Adaptation of Large Language Models</em>. arXiv:2106.09685, 2021. <a href="https://arxiv.org/abs/2106.09685">https://arxiv.org/abs/2106.09685</a> (accessed 2026-12-07)</p>
 <p class="ref-item" id="ref-2">2. CircleStone Labs. <em>Anima</em> model card. Hugging Face. <a href="https://huggingface.co/circlestone-labs/Anima">https://huggingface.co/circlestone-labs/Anima</a> (accessed 2026-12-07)</p>

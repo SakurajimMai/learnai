@@ -39,10 +39,8 @@
     var li = document.createElement("li");
     li.className = h.tagName === "H3" ? "toc-h3" : "toc-h2";
     var a = document.createElement("a");
-    var label = h.textContent.trim();
     a.href = "#" + h.id;
-    a.textContent = label;
-    a.title = label;
+    a.textContent = h.textContent;
     li.appendChild(a);
     list.appendChild(li);
     links.push(a);
@@ -50,29 +48,38 @@
   nav.appendChild(list);
 
   /* --- Active link handling -------------------------------------------
-     If the TOC list overflows a very short viewport, scroll only .toc-nav
-     (not .article-toc) so the sticky TOC heading never scrolls out of view. */
+     Setting .active smoothly centers the active link inside .toc-nav
+     without exposing a separate scrollbar or scrolling .toc-toggle. */
+  var mq = window.matchMedia("(max-width: 900px)");
+  var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   var current = null;
-  function ensureVisible(link) {
-    if (mq.matches || nav.scrollHeight <= nav.clientHeight) return;
-    var nr = nav.getBoundingClientRect();
-    var lr = link.getBoundingClientRect();
-    var margin = 8;
-    if (lr.top < nr.top + margin) {
-      nav.scrollTop -= (nr.top + margin) - lr.top;
-    } else if (lr.bottom > nr.bottom - margin) {
-      nav.scrollTop += lr.bottom - (nr.bottom - margin);
+  function syncTocScroll(link, instant) {
+    if (!link || mq.matches) return;
+    var maxScroll = nav.scrollHeight - nav.clientHeight;
+    if (maxScroll <= 0) {
+      nav.scrollTop = 0;
+      return;
+    }
+    var linkTop = 0;
+    var el = link;
+    while (el && el !== nav && nav.contains(el)) {
+      linkTop += el.offsetTop;
+      el = el.offsetParent;
+    }
+    var linkCenter = linkTop + link.offsetHeight / 2;
+    var target = Math.max(0, Math.min(maxScroll, linkCenter - nav.clientHeight / 2));
+    if (instant || reducedMotion.matches || !nav.scrollTo) {
+      nav.scrollTop = target;
+    } else {
+      nav.scrollTo({ top: target, behavior: "smooth" });
     }
   }
   function setActive(link) {
-    if (!link || link === current) {
-      if (link) ensureVisible(link);
-      return;
-    }
+    if (!link || link === current) return;
     if (current) current.classList.remove("active");
     link.classList.add("active");
     current = link;
-    ensureVisible(link);
+    syncTocScroll(link, false);
   }
 
   /* --- Scrollspy --------------------------------------------------------
@@ -105,10 +112,14 @@
     }
   }
   window.addEventListener("scroll", onScroll, { passive: true });
-  window.addEventListener("resize", onScroll);
+  window.addEventListener("resize", function () {
+    syncTocScroll(current, true);
+    onScroll();
+  });
 
-  /* Clicking a TOC link activates it immediately, and on mobile collapses
-     the box again so it does not cover the section jumped to. */
+  /* Clicking a TOC link activates it immediately (no waiting for the
+     scroll to settle), and on mobile collapses the box again so it does
+     not cover the text the reader just jumped to. */
   nav.addEventListener("click", function (e) {
     var a = e.target.closest ? e.target.closest("a") : null;
     if (!a) return;
@@ -123,7 +134,6 @@
      collapsible via the toggle button. Desktop: sidebar column, where
      the toggle is a plain heading — disabled so it is not a dead,
      focusable control. */
-  var mq = window.matchMedia("(max-width: 900px)");
   var firstH2 = body.querySelector("h2");
   function relocate() {
     if (mq.matches) {
@@ -143,6 +153,7 @@
         toggle.disabled = true;
         toggle.setAttribute("aria-expanded", "true");
       }
+      syncTocScroll(current, true);
     }
     onScroll();
   }

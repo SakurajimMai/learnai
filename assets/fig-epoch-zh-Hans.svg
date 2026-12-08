@@ -1,34 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="660" height="345" viewBox="0 0 660 345" role="img" aria-label="最佳 checkpoint 位置随学习率的变化（定性评估）">
-<rect width="660" height="345" fill="#ffffff"/>
-<line x1="96" y1="22" x2="124" y2="22" stroke="#b3541e" stroke-width="2.5"/>
-<circle cx="110" cy="22" r="4" fill="#b3541e"/>
-<text x="132" y="26" font-size="12" fill="#1c1c1a" text-anchor="start" font-weight="bold" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">MOSS · leeai_renqi (lr 1e-4)</text>
-<line x1="364" y1="22" x2="392" y2="22" stroke="#2f7f6f" stroke-width="2.5" stroke-dasharray="6 3"/>
-<circle cx="378" cy="22" r="4" fill="#2f7f6f"/>
-<text x="400" y="26" font-size="12" fill="#1c1c1a" text-anchor="start" font-weight="bold" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">Anima · su / mu (lr 2e-5)</text>
-<text x="356" y="48" font-size="11" fill="#63635c" text-anchor="middle" font-weight="normal" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">实心点 = 强度 1.0  ·  空心点 = 强度 0.7（未恢复）  ·  虚线 = 未采样区间</text>
-<line x1="96" y1="130" x2="616" y2="130" stroke="#e5e3dc"/>
-<line x1="96" y1="179" x2="616" y2="179" stroke="#e5e3dc"/>
-<line x1="96" y1="228" x2="616" y2="228" stroke="#e5e3dc"/>
-<line x1="96" y1="276" x2="616" y2="276" stroke="#a9a9a0"/>
-<text x="86" y="98" font-size="11.5" fill="#63635c" text-anchor="end" font-weight="normal" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">高</text>
-<text x="86" y="274" font-size="11.5" fill="#63635c" text-anchor="end" font-weight="normal" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">低</text>
-<text x="24" y="179" font-size="11.5" fill="#63635c" text-anchor="middle" font-weight="normal" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif" transform="rotate(-90 24 179)">相对结构质量 · 定性评估（目检，无刻度）</text>
-<text x="96" y="302" font-size="12" fill="#63635c" text-anchor="middle" font-weight="normal" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">epoch-0</text>
-<text x="226" y="302" font-size="12" fill="#63635c" text-anchor="middle" font-weight="normal" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">epoch-1</text>
-<text x="356" y="302" font-size="12" fill="#63635c" text-anchor="middle" font-weight="normal" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">epoch-2</text>
-<text x="486" y="302" font-size="12" fill="#63635c" text-anchor="middle" font-weight="normal" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">epoch-3</text>
-<text x="616" y="302" font-size="12" fill="#63635c" text-anchor="middle" font-weight="normal" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">epoch-4</text>
-<polyline points="226,98 356,170 486,234" fill="none" stroke="#b3541e" stroke-width="2.5"/>
-<line x1="486" y1="234" x2="616" y2="220" stroke="#b3541e" stroke-width="2.5" stroke-dasharray="5 4"/>
-<circle cx="226" cy="98" r="5" fill="#b3541e"/>
-<circle cx="356" cy="170" r="5" fill="#b3541e"/>
-<circle cx="486" cy="234" r="5" fill="#b3541e"/>
-<circle cx="616" cy="220" r="5" fill="#ffffff" stroke="#b3541e" stroke-width="2.5"/>
-<line x1="96" y1="178" x2="616" y2="100" stroke="#2f7f6f" stroke-width="2.5" stroke-dasharray="7 4"/>
-<circle cx="96" cy="178" r="5" fill="#2f7f6f"/>
-<circle cx="616" cy="100" r="5" fill="#2f7f6f"/>
-<text x="226" y="84" font-size="11.5" fill="#b3541e" text-anchor="middle" font-weight="bold" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">最优</text>
-<text x="616" y="86" font-size="11.5" fill="#2f7f6f" text-anchor="end" font-weight="bold" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">最优</text>
-<text x="616" y="240" font-size="11" fill="#b3541e" text-anchor="end" font-weight="normal" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">强度 0.7</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="320" viewBox="0 0 660 320" role="img">
+<rect width="660" height="320" fill="#ffffff"/>
+<text transform="rotate(-90 28 154.0)" x="28" y="154.0" font-size="12.5" fill="#75756e" text-anchor="middle" font-weight="normal" font-family="-apple-system,'Segoe UI','PingFang SC','Hiragino Sans','Microsoft YaHei',sans-serif">相对结构质量 · 定性评估(目检)</text>
+<text x="74" y="65.11999999999998" font-size="11.5" fill="#75756e" text-anchor="end" font-weight="normal" font-family="-apple-system,'Segoe UI','PingFang SC','Hiragino Sans','Microsoft YaHei',sans-serif">高</text>
+<text x="74" y="250.88" font-size="11.5" fill="#75756e" text-anchor="end" font-weight="normal" font-family="-apple-system,'Segoe UI','PingFang SC','Hiragino Sans','Microsoft YaHei',sans-serif">低</text>
+<line x1="84" y1="208" x2="610" y2="208" stroke="#e7e5df"/><line x1="84" y1="154" x2="610" y2="154" stroke="#e7e5df"/><line x1="84" y1="100" x2="610" y2="100" stroke="#e7e5df"/><line x1="84" y1="262" x2="610" y2="262" stroke="#a9a9a0"/><text x="84.0" y="286" font-size="12" fill="#75756e" text-anchor="middle" font-weight="normal" font-family="-apple-system,'Segoe UI','PingFang SC','Hiragino Sans','Microsoft YaHei',sans-serif">epoch-0</text>
+<text x="215.5" y="286" font-size="12" fill="#75756e" text-anchor="middle" font-weight="normal" font-family="-apple-system,'Segoe UI','PingFang SC','Hiragino Sans','Microsoft YaHei',sans-serif">epoch-1</text>
+<text x="347.0" y="286" font-size="12" fill="#75756e" text-anchor="middle" font-weight="normal" font-family="-apple-system,'Segoe UI','PingFang SC','Hiragino Sans','Microsoft YaHei',sans-serif">epoch-2</text>
+<text x="478.5" y="286" font-size="12" fill="#75756e" text-anchor="middle" font-weight="normal" font-family="-apple-system,'Segoe UI','PingFang SC','Hiragino Sans','Microsoft YaHei',sans-serif">epoch-3</text>
+<text x="610.0" y="286" font-size="12" fill="#75756e" text-anchor="middle" font-weight="normal" font-family="-apple-system,'Segoe UI','PingFang SC','Hiragino Sans','Microsoft YaHei',sans-serif">epoch-4</text>
+<polyline points="216,68 347,143 478,210" fill="none" stroke="#b3541e" stroke-width="2.5"/><line x1="478" y1="210" x2="610" y2="197" stroke="#b3541e" stroke-width="2.5" stroke-dasharray="5 4"/><circle cx="216" cy="68" r="5" fill="#b3541e"/><circle cx="347" cy="143" r="5" fill="#b3541e"/><circle cx="478" cy="210" r="5" fill="#b3541e"/><circle cx="610" cy="197" r="5" fill="#ffffff" stroke="#b3541e" stroke-width="2.5"/><text x="215.5" y="53.599999999999994" font-size="12.5" fill="#b3541e" text-anchor="middle" font-weight="bold" font-family="-apple-system,'Segoe UI','PingFang SC','Hiragino Sans','Microsoft YaHei',sans-serif">MOSS · leeai_renqi (lr 1e-4)</text>
+<line x1="84" y1="150" x2="610" y2="72" stroke="#2f7f6f" stroke-width="2.5" stroke-dasharray="7 4"/><circle cx="84" cy="150" r="5" fill="#2f7f6f"/><circle cx="610" cy="72" r="5" fill="#2f7f6f"/><text x="604.0" y="97.91999999999999" font-size="12.5" fill="#2f7f6f" text-anchor="end" font-weight="bold" font-family="-apple-system,'Segoe UI','PingFang SC','Hiragino Sans','Microsoft YaHei',sans-serif">Anima · su / mu (lr 2e-5)</text>
 </svg>
