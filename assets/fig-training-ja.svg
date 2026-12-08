@@ -1,18 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="680" height="300" viewBox="0 0 680 300" role="img">
-<rect width="680" height="300" fill="#ffffff"/>
-<rect x="70" y="14" width="13" height="13" fill="#b3541e"/><text x="89" y="25" font-size="12" fill="#1c1c1a" text-anchor="start" font-weight="normal" font-family="-apple-system,'Segoe UI','PingFang SC','Hiragino Sans','Microsoft YaHei',sans-serif">MOSS · leeai_renqi</text>
-<rect x="248.20000000000002" y="14" width="13" height="13" fill="#2f7f6f"/><text x="267.20000000000005" y="25" font-size="12" fill="#1c1c1a" text-anchor="start" font-weight="normal" font-family="-apple-system,'Segoe UI','PingFang SC','Hiragino Sans','Microsoft YaHei',sans-serif">Anima · su_qinghan</text>
-<rect x="426.40000000000003" y="14" width="13" height="13" fill="#5f6caf"/><text x="445.40000000000003" y="25" font-size="12" fill="#1c1c1a" text-anchor="start" font-weight="normal" font-family="-apple-system,'Segoe UI','PingFang SC','Hiragino Sans','Microsoft YaHei',sans-serif">Anima · mu_ningxue</text>
-<text x="130.0" y="58" font-size="13.5" fill="#1c1c1a" text-anchor="middle" font-weight="bold" font-family="-apple-system,'Segoe UI','PingFang SC','Hiragino Sans','Microsoft YaHei',sans-serif">データ量(枚)</text>
-<line x1="35" y1="252" x2="225" y2="252" stroke="#a9a9a0"/><rect x="51" y="108" width="44" height="144" fill="#b3541e"/><text x="73.0" y="101.19200000000001" font-size="12.5" fill="#1c1c1a" text-anchor="middle" font-weight="bold" font-family="-apple-system,'Segoe UI','PingFang SC','Hiragino Sans','Microsoft YaHei',sans-serif">214</text>
-<rect x="105" y="120" width="44" height="132" fill="#2f7f6f"/><text x="127.0" y="113.28800000000001" font-size="12.5" fill="#1c1c1a" text-anchor="middle" font-weight="bold" font-family="-apple-system,'Segoe UI','PingFang SC','Hiragino Sans','Microsoft YaHei',sans-serif">196</text>
-<rect x="159" y="92" width="44" height="160" fill="#5f6caf"/><text x="181.0" y="85.064" font-size="12.5" fill="#1c1c1a" text-anchor="middle" font-weight="bold" font-family="-apple-system,'Segoe UI','PingFang SC','Hiragino Sans','Microsoft YaHei',sans-serif">238</text>
-<text x="345.0" y="58" font-size="13.5" fill="#1c1c1a" text-anchor="middle" font-weight="bold" font-family="-apple-system,'Segoe UI','PingFang SC','Hiragino Sans','Microsoft YaHei',sans-serif">総ステップ数</text>
-<line x1="250" y1="252" x2="440" y2="252" stroke="#a9a9a0"/><rect x="266" y="108" width="44" height="144" fill="#b3541e"/><text x="288.0" y="101.19200000000001" font-size="12.5" fill="#1c1c1a" text-anchor="middle" font-weight="bold" font-family="-apple-system,'Segoe UI','PingFang SC','Hiragino Sans','Microsoft YaHei',sans-serif">2140</text>
-<rect x="320" y="120" width="44" height="132" fill="#2f7f6f"/><text x="342.0" y="113.28800000000001" font-size="12.5" fill="#1c1c1a" text-anchor="middle" font-weight="bold" font-family="-apple-system,'Segoe UI','PingFang SC','Hiragino Sans','Microsoft YaHei',sans-serif">1960</text>
-<rect x="374" y="92" width="44" height="160" fill="#5f6caf"/><text x="396.0" y="85.064" font-size="12.5" fill="#1c1c1a" text-anchor="middle" font-weight="bold" font-family="-apple-system,'Segoe UI','PingFang SC','Hiragino Sans','Microsoft YaHei',sans-serif">2380</text>
-<text x="560.0" y="58" font-size="13.5" fill="#1c1c1a" text-anchor="middle" font-weight="bold" font-family="-apple-system,'Segoe UI','PingFang SC','Hiragino Sans','Microsoft YaHei',sans-serif">所要時間(分)</text>
-<line x1="465" y1="252" x2="655" y2="252" stroke="#a9a9a0"/><rect x="481" y="94" width="44" height="158" fill="#b3541e"/><text x="503.0" y="86.6" font-size="12.5" fill="#1c1c1a" text-anchor="middle" font-weight="bold" font-family="-apple-system,'Segoe UI','PingFang SC','Hiragino Sans','Microsoft YaHei',sans-serif">33</text>
-<rect x="535" y="135" width="44" height="117" fill="#2f7f6f"/><text x="557.0" y="127.88" font-size="12.5" fill="#1c1c1a" text-anchor="middle" font-weight="bold" font-family="-apple-system,'Segoe UI','PingFang SC','Hiragino Sans','Microsoft YaHei',sans-serif">24.4</text>
-<rect x="589" y="122" width="44" height="130" fill="#5f6caf"/><text x="611.0" y="115.4" font-size="12.5" fill="#1c1c1a" text-anchor="middle" font-weight="bold" font-family="-apple-system,'Segoe UI','PingFang SC','Hiragino Sans','Microsoft YaHei',sans-serif">27</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="315" viewBox="0 0 660 315" role="img" aria-label="3 本の LoRA 学習のデータ量・総ステップ数・所要時間">
+<rect width="660" height="315" fill="#ffffff"/>
+<rect x="78" y="16" width="13" height="13" fill="#b3541e"/>
+<text x="97" y="27" font-size="12" fill="#1c1c1a" text-anchor="start" font-weight="normal" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">MOSS · leeai_renqi</text>
+<rect x="255" y="16" width="13" height="13" fill="#2f7f6f"/>
+<text x="274" y="27" font-size="12" fill="#1c1c1a" text-anchor="start" font-weight="normal" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">Anima · su_qinghan</text>
+<rect x="432" y="16" width="13" height="13" fill="#5f6caf"/>
+<text x="451" y="27" font-size="12" fill="#1c1c1a" text-anchor="start" font-weight="normal" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">Anima · mu_ningxue</text>
+<text x="124.0" y="62" font-size="13" fill="#1c1c1a" text-anchor="middle" font-weight="bold" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">データ量（枚）</text>
+<line x1="34" y1="252.0" x2="214" y2="252.0" stroke="#a9a9a0"/>
+<text x="30" y="256" font-size="10" fill="#8f8f87" text-anchor="end" font-weight="normal" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">0</text>
+<rect x="49" y="111.7" width="42" height="140.3" fill="#b3541e"/>
+<text x="70.0" y="104.7" font-size="12" fill="#1c1c1a" text-anchor="middle" font-weight="bold" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">214</text>
+<rect x="103" y="123.5" width="42" height="128.5" fill="#2f7f6f"/>
+<text x="124.0" y="116.5" font-size="12" fill="#1c1c1a" text-anchor="middle" font-weight="bold" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">196</text>
+<rect x="157" y="96.0" width="42" height="156.0" fill="#5f6caf"/>
+<text x="178.0" y="89.0" font-size="12" fill="#1c1c1a" text-anchor="middle" font-weight="bold" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">238</text>
+<text x="330.0" y="62" font-size="13" fill="#1c1c1a" text-anchor="middle" font-weight="bold" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">総ステップ数</text>
+<line x1="240" y1="252.0" x2="420" y2="252.0" stroke="#a9a9a0"/>
+<text x="236" y="256" font-size="10" fill="#8f8f87" text-anchor="end" font-weight="normal" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">0</text>
+<rect x="255" y="111.7" width="42" height="140.3" fill="#b3541e"/>
+<text x="276.0" y="104.7" font-size="12" fill="#1c1c1a" text-anchor="middle" font-weight="bold" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">2140</text>
+<rect x="309" y="123.5" width="42" height="128.5" fill="#2f7f6f"/>
+<text x="330.0" y="116.5" font-size="12" fill="#1c1c1a" text-anchor="middle" font-weight="bold" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">1960</text>
+<rect x="363" y="96.0" width="42" height="156.0" fill="#5f6caf"/>
+<text x="384.0" y="89.0" font-size="12" fill="#1c1c1a" text-anchor="middle" font-weight="bold" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">2380</text>
+<text x="536.0" y="62" font-size="13" fill="#1c1c1a" text-anchor="middle" font-weight="bold" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">所要時間（分）</text>
+<line x1="446" y1="252.0" x2="626" y2="252.0" stroke="#a9a9a0"/>
+<text x="442" y="256" font-size="10" fill="#8f8f87" text-anchor="end" font-weight="normal" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">0</text>
+<rect x="461" y="96.0" width="42" height="156.0" fill="#b3541e"/>
+<text x="482.0" y="89.0" font-size="12" fill="#1c1c1a" text-anchor="middle" font-weight="bold" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">33.0</text>
+<rect x="515" y="136.7" width="42" height="115.3" fill="#2f7f6f"/>
+<text x="536.0" y="129.7" font-size="12" fill="#1c1c1a" text-anchor="middle" font-weight="bold" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">24.4</text>
+<rect x="569" y="124.4" width="42" height="127.6" fill="#5f6caf"/>
+<text x="590.0" y="117.4" font-size="12" fill="#1c1c1a" text-anchor="middle" font-weight="bold" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">27.0</text>
+<text x="330" y="294" font-size="11" fill="#63635c" text-anchor="middle" font-weight="normal" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','PingFang TC','Hiragino Sans','Microsoft YaHei',sans-serif">全パネルとも 0 基線で描画。MOSS はスモークテスト 1 分を含み、Anima の 2 本は同時実行。</text>
 </svg>

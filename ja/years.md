@@ -1,12 +1,14 @@
 ---
 layout: default
-title: Years
+title: 年別
 ---
 
-## Years
+## 年別
 
-{% assign posts = site.pages | where: "article", true | where: "dir", "/ja/" | sort: "date" | reverse %}{% capture yrs %}{% for p in posts %}{% unless forloop.first %},{% endunless %}{{ p.date | date: "%Y" }}{% endfor %}{% endcapture %}{% assign years = yrs | split: "," | uniq | sort | reverse %}{% for y in years %}## {{ y }}
+<p class="back-link"><a href="browse.html">← 一覧に戻る</a></p>
 
-{% for p in posts %}{% assign py = p.date | date: "%Y" %}{% if py == y %}- {{ p.date | date: "%d %b %Y" }} · [{{ p.title }}]({{ p.url | relative_url }})
+{% assign posts = site.pages | where: "article", true | where: "dir", "/ja/" | sort: "date" | reverse %}{% capture yrs %}{% for p in posts %}{% unless forloop.first %},{% endunless %}{{ p.date | date: "%Y" }}{% endfor %}{% endcapture %}{% assign years = yrs | split: "," | uniq | sort | reverse %}{% for y in years %}### {{ y }}
+
+{% for p in posts %}{% assign py = p.date | date: "%Y" %}{% if py == y %}- {{ p.date | date: "%Y-%m-%d" }} · [{{ p.title }}]({{ p.url | relative_url }})
 {% endif %}{% endfor %}
 {% endfor %}

@@ -6,6 +6,8 @@
 {%- assign nav_browse = "Browse" -%}
 {%- assign nav_about = "About" -%}
 {%- assign nav_search = "Search" -%}
+{%- assign nav_aria = "Primary navigation" -%}
+{%- assign lang_aria = "Language" -%}
 {%- assign toc_label = "Contents" -%}
 {%- assign footer_text = "LearnAI — AI learning notes, written in Markdown." -%}
 {%- assign site_desc = site.description -%}
@@ -16,18 +18,22 @@
   {%- assign nav_browse = "浏览" -%}
   {%- assign nav_about = "关于" -%}
   {%- assign nav_search = "搜索" -%}
+  {%- assign nav_aria = "主导航" -%}
+  {%- assign lang_aria = "切换语言" -%}
   {%- assign toc_label = "目录" -%}
-  {%- assign footer_text = "LearnAI —— AI 学习笔记,全部用 Markdown 写成。" -%}
-  {%- assign site_desc = "一个关于 AI 学习与动手实验的个人笔记本——概念是什么、怎么用,以及真实训练的完整记录:参数、结果与踩坑。" -%}
+  {%- assign footer_text = "LearnAI —— AI 学习笔记，全部用 Markdown 写成。" -%}
+  {%- assign site_desc = "一个关于 AI 学习与动手实验的个人笔记本——概念是什么、怎么用，以及真实训练的完整记录：参数、结果与踩坑。" -%}
 {%- when "zh-Hant" -%}
   {%- assign in_tree = true -%}
   {%- assign nav_writing = "文章" -%}
   {%- assign nav_browse = "瀏覽" -%}
   {%- assign nav_about = "關於" -%}
   {%- assign nav_search = "搜尋" -%}
+  {%- assign nav_aria = "主導航" -%}
+  {%- assign lang_aria = "切換語言" -%}
   {%- assign toc_label = "目錄" -%}
-  {%- assign footer_text = "LearnAI —— AI 學習筆記,全部用 Markdown 寫成。" -%}
-  {%- assign site_desc = "一個關於 AI 學習與動手實驗的個人筆記本——概念是什麼、怎麼用,以及真實訓練的完整記錄:參數、結果與踩坑。" -%}
+  {%- assign footer_text = "LearnAI —— AI 學習筆記，全部用 Markdown 寫成。" -%}
+  {%- assign site_desc = "一個關於 AI 學習與動手實驗的個人筆記本——概念是什麼、怎麼用，以及真實訓練的完整記錄：參數、結果與踩坑。" -%}
 {%- when "en" -%}
   {%- assign in_tree = true -%}
 {%- when "ja" -%}
@@ -36,10 +42,30 @@
   {%- assign nav_browse = "一覧" -%}
   {%- assign nav_about = "紹介" -%}
   {%- assign nav_search = "検索" -%}
+  {%- assign nav_aria = "メインナビゲーション" -%}
+  {%- assign lang_aria = "言語切り替え" -%}
   {%- assign toc_label = "目次" -%}
   {%- assign footer_text = "LearnAI —— AI 学習ノート、すべて Markdown で記述。" -%}
-  {%- assign site_desc = "AI の学習と実践実験に関する個人ノート——概念とは何か、どう使うか、そして実際の訓練の完全な記録(パラメータ・結果・落とし穴)。" -%}
+  {%- assign site_desc = "AI の学習と実践実験に関する個人ノート——概念とは何か、どう使うか、そして実際の訓練の完全な記録（パラメータ・結果・落とし穴）。" -%}
 {%- endcase -%}
+{%- if in_tree -%}
+  {%- assign rest = seg | slice: 2, seg.size | join: "/" -%}
+{%- else -%}
+  {%- assign rest = "" -%}
+{%- endif -%}
+{%- assign is_writing = false -%}
+{%- assign is_browse = false -%}
+{%- assign is_about = false -%}
+{%- assign is_search = false -%}
+{%- if rest == "" or rest == "index.html" or page.article -%}
+  {%- assign is_writing = true -%}
+{%- elsif rest == "browse.html" or rest == "tags.html" or rest == "years.html" or rest == "topics.html" -%}
+  {%- assign is_browse = true -%}
+{%- elsif rest == "about.html" -%}
+  {%- assign is_about = true -%}
+{%- elsif rest == "search.html" -%}
+  {%- assign is_search = true -%}
+{%- endif -%}
 {%- if page.description -%}
   {%- assign page_desc = page.description -%}
 {%- else -%}
@@ -53,7 +79,6 @@
 <meta name="description" content="{{ page_desc | escape }}">
 <link rel="canonical" href="{{ page.url | absolute_url }}">
 {%- if in_tree %}
-{%- assign rest = seg | slice: 2, seg.size | join: "/" -%}
 {%- for L in site.languages %}
 <link rel="alternate" hreflang="{{ L }}" href="{{ '/' | append: L | append: '/' | append: rest | absolute_url }}">
 {%- endfor %}
@@ -72,18 +97,22 @@ window.MathJax = {
 </head>
 <body{% if page.article %} class="article-page"{% endif %}>
 <header class="site-header">
-  <a class="brand" href="{{ '/' | relative_url }}">LearnAI</a>
-  <nav>
-    <a href="index.html">{{ nav_writing }}</a>
-    <a href="browse.html">{{ nav_browse }}</a>
-    <a href="about.html">{{ nav_about }}</a>
-    <a href="search.html">{{ nav_search }}</a>
+  <a class="brand" href="{% if in_tree %}index.html{% else %}{{ '/' | relative_url }}{% endif %}">LearnAI</a>
+  <nav aria-label="{{ nav_aria }}">
+    <a href="index.html"{% if is_writing %} class="active"{% endif %}{% if rest == "" or rest == "index.html" %} aria-current="page"{% endif %}>{{ nav_writing }}</a>
+    <a href="browse.html"{% if is_browse %} class="active"{% endif %}{% if rest == "browse.html" %} aria-current="page"{% endif %}>{{ nav_browse }}</a>
+    <a href="about.html"{% if is_about %} class="active" aria-current="page"{% endif %}>{{ nav_about }}</a>
+    <a href="search.html"{% if is_search %} class="active" aria-current="page"{% endif %}>{{ nav_search }}</a>
   </nav>
 </header>
 {% if page.article %}
 <main class="article-layout">
   <article class="article-body">
-    <p class="meta">{{ page.date | date: "%d %b %Y" }}{% if page.tags %} &nbsp;·&nbsp; {% for t in page.tags %}#{{ t }} {% endfor %}{% endif %}</p>
+    <div class="article-meta">
+      <time datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: "%Y-%m-%d" }}</time>
+      {%- if page.author %} <span class="meta-sep" aria-hidden="true">·</span> <span>{{ page.author }}</span>{%- endif %}
+      {%- if page.tags and page.tags.size > 0 %} <span class="tag-list">{% for t in page.tags %}<span class="tag">#{{ t }}</span>{% endfor %}</span>{%- endif %}
+    </div>
 {{ content }}
   </article>
   <aside class="article-toc" id="articleToc">
@@ -97,6 +126,34 @@ window.MathJax = {
 {{ content }}
 </main>
 {% endif %}
-<footer class="site-footer">{{ footer_text }}</footer>
+<footer class="site-footer">
+  <span class="footer-copy">{{ footer_text }}</span>
+  {%- if in_tree %}
+  <nav class="lang-switch" aria-label="{{ lang_aria }}">
+    {%- for L in site.languages %}
+      {%- case L -%}
+        {%- when "zh-Hans" -%}{%- assign L_name = "简体中文" -%}
+        {%- when "zh-Hant" -%}{%- assign L_name = "繁體中文" -%}
+        {%- when "en" -%}{%- assign L_name = "English" -%}
+        {%- when "ja" -%}{%- assign L_name = "日本語" -%}
+      {%- endcase -%}
+    <a href="{{ '/' | append: L | append: '/' | append: rest | relative_url }}" lang="{{ L }}" hreflang="{{ L }}"{% if L == plang %} class="active" aria-current="true"{% endif %}>{{ L_name }}</a>
+    {%- endfor %}
+  </nav>
+  {%- endif %}
+</footer>
+<script>
+(function () {
+  var tables = document.querySelectorAll("main table");
+  for (var i = 0; i < tables.length; i++) {
+    var t = tables[i];
+    if (t.parentNode && t.parentNode.classList && t.parentNode.classList.contains("table-wrap")) continue;
+    var w = document.createElement("div");
+    w.className = "table-wrap";
+    t.parentNode.insertBefore(w, t);
+    w.appendChild(t);
+  }
+})();
+</script>
 </body>
 </html>

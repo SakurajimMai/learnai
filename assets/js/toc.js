@@ -39,8 +39,10 @@
     var li = document.createElement("li");
     li.className = h.tagName === "H3" ? "toc-h3" : "toc-h2";
     var a = document.createElement("a");
+    var label = h.textContent.trim();
     a.href = "#" + h.id;
-    a.textContent = h.textContent;
+    a.textContent = label;
+    a.title = label;
     li.appendChild(a);
     list.appendChild(li);
     links.push(a);
@@ -48,18 +50,18 @@
   nav.appendChild(list);
 
   /* --- Active link handling -------------------------------------------
-     Setting .active also scrolls the sidebar's own scroll box (and only
-     that box) so the highlighted item is always visible inside it. */
+     If the TOC list overflows a very short viewport, scroll only .toc-nav
+     (not .article-toc) so the sticky TOC heading never scrolls out of view. */
   var current = null;
   function ensureVisible(link) {
-    if (aside.scrollHeight <= aside.clientHeight) return;
-    var ar = aside.getBoundingClientRect();
+    if (mq.matches || nav.scrollHeight <= nav.clientHeight) return;
+    var nr = nav.getBoundingClientRect();
     var lr = link.getBoundingClientRect();
     var margin = 8;
-    if (lr.top < ar.top + margin) {
-      aside.scrollTop -= (ar.top + margin) - lr.top;
-    } else if (lr.bottom > ar.bottom - margin) {
-      aside.scrollTop += lr.bottom - (ar.bottom - margin);
+    if (lr.top < nr.top + margin) {
+      nav.scrollTop -= (nr.top + margin) - lr.top;
+    } else if (lr.bottom > nr.bottom - margin) {
+      nav.scrollTop += lr.bottom - (nr.bottom - margin);
     }
   }
   function setActive(link) {
@@ -105,9 +107,8 @@
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", onScroll);
 
-  /* Clicking a TOC link activates it immediately (no waiting for the
-     scroll to settle), and on mobile collapses the box again so it does
-     not cover the text the reader just jumped to. */
+  /* Clicking a TOC link activates it immediately, and on mobile collapses
+     the box again so it does not cover the section jumped to. */
   nav.addEventListener("click", function (e) {
     var a = e.target.closest ? e.target.closest("a") : null;
     if (!a) return;
