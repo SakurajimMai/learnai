@@ -194,7 +194,7 @@
   "author": { "@type": "Person", "name": {{ page_author | jsonify }}, "url": {{ '/' | append: plang | append: '/about.html' | absolute_url | jsonify }} },
   "potentialAction": {
     "@type": "SearchAction",
-    "target": {{ '/' | append: plang | append: '/search.html?q={search_term_string}' | absolute_url | jsonify }},
+    "target": "{{ '/' | append: plang | append: '/search.html' | absolute_url }}?q={search_term_string}",
     "query-input": "required name=search_term_string"
   }
 }
