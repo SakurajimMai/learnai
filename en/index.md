@@ -7,7 +7,9 @@ title: LearnAI
 
 **LearnAI** is a minimalist, content-first notebook on AI learning and hands-on experiments, made for careful note-taking.
 
-Each entry covers exactly one thing — a concept, or a real experiment: what it is, how to do it, the parameters, the results, and the pitfalls. Explore connections in [Browse](browse.md), or read more [about this site](about.md).
+We don't stop playing because we grow old; we grow old because we stop playing.
+
+I am always thinking — thinking about the origin of humanity, the paradoxes of dimensions, and the fate of the Coulomb force. Yet I know all too well the sorrow of being a low-dimensional creature. In the eyes of higher-dimensional beings, I am nothing more than a drawn-out organism stretched across length, width, height, and time. If I spent my days thinking only about what to eat next, what to wear tomorrow, and when my work is due, I would live quite happily too. Yet I simply cannot stop thinking — not even in death.
 
 ## Writing
 

@@ -4,7 +4,7 @@ title: 年份归档
 description: "按发布年份时间线归档 LearnAI 的全部简体中文 AI 学习与训练实验文章。"
 ---
 
-## Years
+## 年份
 
 {% assign posts = site.pages | where: "article", true | where: "dir", "/zh-Hans/" | sort: "date" | reverse %}{% capture yrs %}{% for p in posts %}{% unless forloop.first %},{% endunless %}{{ p.date | date: "%Y" }}{% endfor %}{% endcapture %}{% assign years = yrs | split: "," | uniq | sort | reverse %}{% for y in years %}## {{ y }}
 

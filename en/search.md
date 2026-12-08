@@ -8,8 +8,8 @@ sitemap: false
 
 ## Search
 
-<input id="q" type="search" placeholder="Search posts…" autocomplete="off">
-<ul id="results"></ul>
+<input id="q" type="search" aria-label="Search posts" placeholder="Search posts…" autocomplete="off">
+<ul id="results" aria-live="polite"></ul>
 <script>
 const q = document.getElementById('q'), box = document.getElementById('results');
 let data = [];

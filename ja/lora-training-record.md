@@ -80,7 +80,7 @@ LoRA が何を学ぶかは、与えるデータで決まる。本記事の実例
 その差は図で見ると分かりやすい。図 1 のように、LoRA 成果物とベースモデルの間には 2〜3 桁の差がある。
 
 <figure>
-  <img src="../assets/fig-size-ja.svg" alt="LoRA 成果物とベースモデルの容量比較(対数スケール)">
+  <img src="../assets/fig-size-ja.svg" alt="LoRA 成果物とベースモデルの容量比較(対数スケール)" width="660" height="330" decoding="async">
   <figcaption>図 1 LoRA 成果物の容量とベースモデルの容量の比較(本記事の実測)。縦軸は対数スケールである。2 組の値の比は約 40〜175 倍で、線形スケールでは LoRA の棒がほぼ見えなくなるため対数刻度を採用し、棒の上に実測値を記した。 倍率で見ると、MOSS-Image のベースは LoRA の約 ×175（27.23 GB ÷ 155 MB）、Anima は約 ×41（4.18 GB ÷ 102 MB）である。</figcaption>
 </figure>
 
@@ -121,7 +121,7 @@ LoRA が何を学ぶかは、与えるデータで決まる。本記事の実例
 2 つの生成バージョンの実測速度の差も明瞭である(図 2)。同じ 832×1216 で、Turbo は 10 ステップの蒸留により約 2.6 倍の速度を得ている。
 
 <figure>
-  <img src="../assets/fig-speed-ja.svg" alt="Anima の 2 つの生成バージョンの実測生成時間">
+  <img src="../assets/fig-speed-ja.svg" alt="Anima の 2 つの生成バージョンの実測生成時間" width="660" height="210" loading="lazy" decoding="async">
   <figcaption>図 2 Anima の 2 つの生成バージョンの実測生成時間(832×1216、Colab G4、ComfyUI のサーバ側実行時間):Turbo v1.2(10 ステップ)1.79 秒、Aesthetic v1.1(30 ステップ)4.64 秒。</figcaption>
 </figure>
 
@@ -222,28 +222,28 @@ MOSS の時とは正反対で、学習率を 2e-5 に下げた今回は **最終
 3 本の学習を並べると規模感が掴める(図 3)。データ量・ステップ数・所要時間は同程度で、変数はベースモデルと学習率である。
 
 <figure>
-  <img src="../assets/fig-training-ja.svg" alt="3 本の LoRA 学習のデータ量、総ステップ数、所要時間の比較">
+  <img src="../assets/fig-training-ja.svg" alt="3 本の LoRA 学習のデータ量、総ステップ数、所要時間の比較" width="680" height="300" loading="lazy" decoding="async">
   <figcaption>図 3 3 本の LoRA 学習のデータ量、総ステップ数、所要時間の比較(本記事の実測)。3 本とも rank 32、repeat 2、5 epochs で、学習率は MOSS/leeai が 1e-4、Anima の 2 本が 2e-5。所要時間は実測の壁時計時間である(MOSS は 1 分のスモークテストを含み、Anima の 2 本は同時実行)。</figcaption>
 </figure>
 
 図 4 は 4.4 節と本節の選定結果を一枚にまとめたものだが、これは測定曲線ではなく、目視評価の結論を図示したものである点に注意したい。
 
 <figure>
-  <img src="../assets/fig-epoch-ja.svg" alt="最良チェックポイントの位置と学習率の関係(定性評価)">
+  <img src="../assets/fig-epoch-ja.svg" alt="最良チェックポイントの位置と学習率の関係(定性評価)" width="660" height="320" loading="lazy" decoding="async">
   <figcaption>図 4 最良チェックポイントの位置と学習率の関係(定性評価)。縦軸は同一プロンプト・同一 seed での目視による相対的な構造品質で、無次元であり測定目盛りはなく、傾向のみを示す。MOSS(lr 1e-4)は epoch-1 が最良でその後悪化し続けた(epoch-4 は強度 0.7 で評価した白抜きの点で、回復しなかった)。Anima(lr 2e-5)は epoch-0 と epoch-4 の 2 点のみを評価し(破線で接続)、最終点が最良だった。</figcaption>
 </figure>
 
 もう二つの角度からデータを補う。第一は学習スループット（図 5）である。3 組合の it/s は一様ではないが、蘇清寒と穆寧雪は同時実行で測っており計算資源を分け合っているため、この数字は桁感を見るためのもので、モデルの優劣を直接比べる根拠にはならない。
 
 <figure>
-  <img src="../assets/fig-throughput-ja.svg" alt="3 本の学習の実測スループット比較">
+  <img src="../assets/fig-throughput-ja.svg" alt="3 本の学習の実測スループット比較" width="660" height="330" loading="lazy" decoding="async">
   <figcaption>図 5 3 本の学習の実測スループット（it/s、本記事の実測）。MOSS/leeai は約 1.08 it/s（2,140 steps ÷ 約 33 分）、蘇清寒は約 1.34 it/s（1,960 steps ÷ 1,463 秒）、穆寧雪は約 1.47 it/s（2,380 steps ÷ 約 1,620 秒）。Anima の 2 本は 1 枚の GPU を共有して同時実行したため、スループットは互いに影響しており、直接の横比較はできない。</figcaption>
 </figure>
 
 第二は Anima のデータセット 2 本の解像度分布（図 6）である。蘇清寒は 1328×1944 の縦画像が中心、穆寧雪は 832×1216 が中心で、元画像のアスペクト構成が明確に異なる。
 
 <figure>
-  <img src="../assets/fig-resolution-ja.svg" alt="Anima のデータセット 2 本の解像度分布">
+  <img src="../assets/fig-resolution-ja.svg" alt="Anima のデータセット 2 本の解像度分布" width="660" height="384" loading="lazy" decoding="async">
   <figcaption>図 6 Anima の学習データセット 2 本の解像度分布（本記事の集計）。蘇清寒 n=196（表紙を除く）、穆寧雪 n=238。解像度は元ファイルのピクセル寸法、数値は各サイズの枚数である。</figcaption>
 </figure>
 
@@ -255,27 +255,27 @@ MOSS の時とは正反対で、学習率を 2e-5 に下げた今回は **最終
 
 **① MOSS + leeai_renqi（原画、本記事の主役）**
 
-![MOSS + leeai LoRA のセンパイ](../assets/senpai-moss-lora.jpg)
+<img src="../assets/senpai-moss-lora.jpg" alt="MOSS + leeai LoRA のセンパイ" width="832" height="1216" loading="lazy" decoding="async">
 
 **② MOSS（LoRA なし）**
 
-![素の MOSS のセンパイ](../assets/senpai-moss-base.jpg)
+<img src="../assets/senpai-moss-base.jpg" alt="素の MOSS のセンパイ" width="832" height="1216" loading="lazy" decoding="async">
 
 **③ Anima（LoRA なし）**
 
-![素の Anima のセンパイ](../assets/senpai-anima-base.jpg)
+<img src="../assets/senpai-anima-base.jpg" alt="素の Anima のセンパイ" width="832" height="1216" loading="lazy" decoding="async">
 
 **④ Anima + bantan タフィー画風 LoRA（0.95）**
 
-![Anima + bantan のセンパイ](../assets/senpai-bantan.jpg)
+<img src="../assets/senpai-bantan.jpg" alt="Anima + bantan のセンパイ" width="832" height="1216" loading="lazy" decoding="async">
 
 **⑤ Anima + su_qinghan（1.0）**
 
-![Anima + 蘇清寒のセンパイ](../assets/senpai-su.jpg)
+<img src="../assets/senpai-su.jpg" alt="Anima + 蘇清寒のセンパイ" width="832" height="1216" loading="lazy" decoding="async">
 
 **⑥ Anima + mu_ningxue（1.0）**
 
-![Anima + 穆寧雪のセンパイ](../assets/senpai-mu.jpg)
+<img src="../assets/senpai-mu.jpg" alt="Anima + 穆寧雪のセンパイ" width="832" height="1216" loading="lazy" decoding="async">
 
 ### 6.4 結論
 
@@ -294,11 +294,11 @@ MOSS の時とは正反対で、学習率を 2e-5 に下げた今回は **最終
 
 **穆寧雪版(seed 8)**
 
-![穆寧雪 赤い長椅子版](../assets/ref-chaise-mu.jpg)
+<img src="../assets/ref-chaise-mu.jpg" alt="穆寧雪 赤い長椅子版" width="832" height="1216" loading="lazy" decoding="async">
 
 **蘇清寒版(最終 seed 18)**
 
-![蘇清寒 赤い長椅子版](../assets/ref-chaise-su.jpg)
+<img src="../assets/ref-chaise-su.jpg" alt="蘇清寒 赤い長椅子版" width="832" height="1216" loading="lazy" decoding="async">
 
 構図はほぼ 1:1 なのに、細部はすべて各キャラクターのものになった:蘇版は顔がはっきりし、目がチークに埋もれず、雰囲気は冷ややかで端正。リボンは青から青緑に変わり、黒ストッキングの薔薇柄は白い薔薇柄のロングソックスになった——代償としてドレスの裾が生成されず、脚の露出が多め。穆版は妖艶な路線で、青いリボンを保ち、服装の完全度も高い。共通の小さな事件もある:両版とも seed 8 では一度失敗した——ドレスがデータセットの画風に引っ張られて二本の布になり胸元が露出した——最終的には服装のプロンプトを強めて seed を変えることで直した。
 
@@ -306,11 +306,11 @@ MOSS の時とは正反対で、学習率を 2e-5 に下げた今回は **最終
 
 **穆寧雪版**
 
-![穆寧雪 俯瞰版](../assets/ref-bed-mu.jpg)
+<img src="../assets/ref-bed-mu.jpg" alt="穆寧雪 俯瞰版" width="832" height="1216" loading="lazy" decoding="async">
 
 **蘇清寒版**
 
-![蘇清寒 俯瞰版](../assets/ref-bed-su.jpg)
+<img src="../assets/ref-bed-su.jpg" alt="蘇清寒 俯拍版" width="832" height="1216" loading="lazy" decoding="async">
 
 蘇版は環境ごと中華風になった:彫刻入りの木製ヘッドボードと中華風の格子宮灯(穆版は洋風のベッドサイドランプ)、脚は後ろに跳ね上げ(穆版はまっすぐうつ伏せ)。紫の系統(額の印/唇/爪)の識別度が高く、顔もはっきりしている。代償はやはり服装で、蘇版のドレスは短くタイトになり、穆版の方が服装の完全度は高かった。
 

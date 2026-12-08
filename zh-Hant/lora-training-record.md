@@ -80,7 +80,7 @@ LoRA 學到什麼,取決於餵它什麼資料。本文的實例正好覆蓋兩�
 兩者的體積差距有多大,看圖更直觀:如圖 1 所示,LoRA 成品與底座之間隔著兩到三個數量級。
 
 <figure>
-  <img src="../assets/fig-size-zh-Hant.svg" alt="LoRA 成品與底座體積對比(對數刻度)">
+  <img src="../assets/fig-size-zh-Hant.svg" alt="LoRA 成品與底座體積對比(對數刻度)" width="660" height="330" decoding="async">
   <figcaption>圖 1 LoRA 成品體積與底座體積的對比(本文實測)。縱軸為對數刻度——兩組數值相差約 40–175 倍,線性刻度下小體積的 LoRA 柱幾乎不可見,故採用對數刻度,並在柱頂標註實際值。 倍率上,MOSS-Image 組的底座約是其 LoRA 的 ×175(27.23 GB ÷ 155 MB),Anima 組約為 ×41(4.18 GB ÷ 102 MB)。</figcaption>
 </figure>
 
@@ -121,7 +121,7 @@ LoRA 學到什麼,取決於餵它什麼資料。本文的實例正好覆蓋兩�
 兩個出圖版本的實測速度差距同樣明顯(圖 2):同為 832×1216,Turbo 用 10 步蒸餾換來了約 2.6 倍的速度。
 
 <figure>
-  <img src="../assets/fig-speed-zh-Hant.svg" alt="Anima 兩個出圖版本的實測生成耗時">
+  <img src="../assets/fig-speed-zh-Hant.svg" alt="Anima 兩個出圖版本的實測生成耗時" width="660" height="210" loading="lazy" decoding="async">
   <figcaption>圖 2 Anima 兩個出圖版本的實測生成耗時(832×1216,Colab G4,ComfyUI 服務端執行時間):Turbo v1.2(10 步)1.79 秒,Aesthetic v1.1(30 步)4.64 秒。</figcaption>
 </figure>
 
@@ -222,28 +222,28 @@ LoRA 學到什麼,取決於餵它什麼資料。本文的實例正好覆蓋兩�
 把三次訓練並排放在一起,規模感就很清楚了(圖 3):資料量、步數、耗時都在同一量級,底座和學習率才是真正的變量。
 
 <figure>
-  <img src="../assets/fig-training-zh-Hant.svg" alt="三次 LoRA 訓練的資料量、總步數與耗時對比">
+  <img src="../assets/fig-training-zh-Hant.svg" alt="三次 LoRA 訓練的資料量、總步數與耗時對比" width="680" height="300" loading="lazy" decoding="async">
   <figcaption>圖 3 三次 LoRA 訓練的資料量、總步數與耗時對比(本文實測)。三次訓練的 rank 均為 32、repeat 均為 2、epochs 均為 5;學習率 MOSS/leeai 為 1e-4,Anima 兩次為 2e-5。耗時為實際牆鐘時間(MOSS 含 1 分鐘冒煙測試;Anima 兩次為並發運行)。</figcaption>
 </figure>
 
 圖 4 則把第 4.4 節與本節的選優結論畫到了一起——注意它不是測量曲線,而是目檢結論的示意。
 
 <figure>
-  <img src="../assets/fig-epoch-zh-Hant.svg" alt="最佳 checkpoint 位置隨學習率的變化(定性評估)">
+  <img src="../assets/fig-epoch-zh-Hant.svg" alt="最佳 checkpoint 位置隨學習率的變化(定性評估)" width="660" height="320" loading="lazy" decoding="async">
   <figcaption>圖 4 最佳 checkpoint 位置隨學習率的變化(定性評估)。縱軸為相同提示詞、相同 seed 下目檢得到的相對結構質量,無量綱、無測量刻度,僅表示趨勢:MOSS(lr 1e-4)在 epoch-1 最好,其後持續變差(epoch-4 在強度 0.7 下評估,為空心點,仍未恢復);Anima(lr 2e-5)只評估了 epoch-0 與 epoch-4 兩點(虛線連接),末點最好。</figcaption>
 </figure>
 
 再補兩個角度的數據。其一是訓練吞吐(圖 5):三個組合的 it/s 不盡相同,但蘇清寒與穆寧雪是並發測得、互相分算力,這個數字只能看量級,不能據此橫比模型優劣。
 
 <figure>
-  <img src="../assets/fig-throughput-zh-Hant.svg" alt="三次訓練的實測吞吐對比">
+  <img src="../assets/fig-throughput-zh-Hant.svg" alt="三次訓練的實測吞吐對比" width="660" height="330" loading="lazy" decoding="async">
   <figcaption>圖 5 三次訓練的實測吞吐(it/s,本文實測)。MOSS/leeai 約 1.08 it/s(2140 步 ÷ 約 33 分鐘);蘇清寒約 1.34 it/s(1960 步 ÷ 1463 秒);穆寧雪約 1.47 it/s(2380 步 ÷ 約 1620 秒)。其中 Anima 兩次為並發運行、共享同一張 GPU,吞吐互相影響,不可直接橫比。</figcaption>
 </figure>
 
 其二是兩個 Anima 資料集的解析度分布(圖 6):蘇清寒以 1328×1944 的直圖為主,穆寧雪以 832×1216 為主,兩組數據的原始畫幅構成明顯不同。
 
 <figure>
-  <img src="../assets/fig-resolution-zh-Hant.svg" alt="兩個 Anima 資料集的解析度分布">
+  <img src="../assets/fig-resolution-zh-Hant.svg" alt="兩個 Anima 資料集的解析度分布" width="660" height="384" loading="lazy" decoding="async">
   <figcaption>圖 6 兩個 Anima 訓練資料集的解析度分布(本文統計)。蘇清寒 n=196(剔除封面後),穆寧雪 n=238;解析度為原始檔案的像素尺寸,計數為各尺寸的張數。</figcaption>
 </figure>
 
@@ -255,27 +255,27 @@ LoRA 學到什麼,取決於餵它什麼資料。本文的實例正好覆蓋兩�
 
 **① MOSS + leeai_renqi(原樣圖,本文主角)**
 
-![MOSS + leeai LoRA 學姐](../assets/senpai-moss-lora.jpg)
+<img src="../assets/senpai-moss-lora.jpg" alt="MOSS + leeai LoRA 學姐" width="832" height="1216" loading="lazy" decoding="async">
 
 **② MOSS 無 LoRA**
 
-![MOSS 無 LoRA 學姐](../assets/senpai-moss-base.jpg)
+<img src="../assets/senpai-moss-base.jpg" alt="MOSS 無 LoRA 學姐" width="832" height="1216" loading="lazy" decoding="async">
 
 **③ Anima 無 LoRA**
 
-![Anima 無 LoRA 學姐](../assets/senpai-anima-base.jpg)
+<img src="../assets/senpai-anima-base.jpg" alt="Anima 無 LoRA 學姐" width="832" height="1216" loading="lazy" decoding="async">
 
 **④ Anima + bantan 太妃糖畫風 LoRA(0.95)**
 
-![Anima + bantan 學姐](../assets/senpai-bantan.jpg)
+<img src="../assets/senpai-bantan.jpg" alt="Anima + bantan 學姐" width="832" height="1216" loading="lazy" decoding="async">
 
 **⑤ Anima + su_qinghan(1.0)**
 
-![Anima + 蘇清寒 學姐](../assets/senpai-su.jpg)
+<img src="../assets/senpai-su.jpg" alt="Anima + 蘇清寒 學姐" width="832" height="1216" loading="lazy" decoding="async">
 
 **⑥ Anima + mu_ningxue(1.0)**
 
-![Anima + 穆寧雪 學姐](../assets/senpai-mu.jpg)
+<img src="../assets/senpai-mu.jpg" alt="Anima + 穆寧雪 學姐" width="832" height="1216" loading="lazy" decoding="async">
 
 ### 6.4 結論
 
@@ -294,11 +294,11 @@ LoRA 學到什麼,取決於餵它什麼資料。本文的實例正好覆蓋兩�
 
 **穆寧雪版(seed 8)**
 
-![穆寧雪 紅榻版](../assets/ref-chaise-mu.jpg)
+<img src="../assets/ref-chaise-mu.jpg" alt="穆寧雪 紅榻版" width="832" height="1216" loading="lazy" decoding="async">
 
 **蘇清寒版(最終 seed 18)**
 
-![蘇清寒 紅榻版](../assets/ref-chaise-su.jpg)
+<img src="../assets/ref-chaise-su.jpg" alt="蘇清寒 紅榻版" width="832" height="1216" loading="lazy" decoding="async">
 
 構圖幾乎 1:1,細節卻全是各自的:蘇版臉更清楚、眼睛沒被腮紅吃掉,氣質清冷端莊,絲帶從藍變青綠、黑絲玫瑰紋變成白色玫瑰長襪;代價是裙擺沒生成出來、腿部露出較多。穆版走魅惑路線,藍絲帶保留,裙裝完整度更好。還有一個共同插曲:兩版在 seed 8 都翻過車——裙身被資料集畫風拉成兩條布帶、胸口裸露,最後靠強化著裝提示詞加換 seed 才修復。
 
@@ -306,11 +306,11 @@ LoRA 學到什麼,取決於餵它什麼資料。本文的實例正好覆蓋兩�
 
 **穆寧雪版**
 
-![穆寧雪 俯拍版](../assets/ref-bed-mu.jpg)
+<img src="../assets/ref-bed-mu.jpg" alt="穆寧雪 俯拍版" width="832" height="1216" loading="lazy" decoding="async">
 
 **蘇清寒版**
 
-![蘇清寒 俯拍版](../assets/ref-bed-su.jpg)
+<img src="../assets/ref-bed-su.jpg" alt="蘇清寒 俯拍版" width="832" height="1216" loading="lazy" decoding="async">
 
 蘇版把整個環境中式化了:雕花床頭、中式格柵宮燈(穆版是西式床頭燈),雙腿向後翹起(穆版是直腿趴臥);紫色系(額記 / 唇 / 甲)識別度高,臉也更清楚。代價仍在服裝:蘇版裙身更短更貼體,穆版的裙裝完整度更好。
 

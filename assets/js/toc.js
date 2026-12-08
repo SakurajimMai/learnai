@@ -143,6 +143,7 @@
       aside.classList.remove("open");
       if (toggle) {
         toggle.disabled = false;
+        toggle.setAttribute("aria-controls", "tocNav");
         toggle.setAttribute("aria-expanded", "false");
       }
     } else {
@@ -151,7 +152,8 @@
       }
       if (toggle) {
         toggle.disabled = true;
-        toggle.setAttribute("aria-expanded", "true");
+        toggle.removeAttribute("aria-expanded");
+        toggle.removeAttribute("aria-controls");
       }
       syncTocScroll(current, true);
     }

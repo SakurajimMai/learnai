@@ -48,6 +48,7 @@ body {
   font-size: .92rem;
 }
 .site-header nav a:hover { color: var(--ink); }
+.site-header nav a.active { color: var(--ink); font-weight: 600; }
 .header-right {
   display: flex;
   align-items: baseline;
@@ -190,7 +191,7 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; padding: .
   margin-top: 3.5rem;
   padding-top: 1.1rem;
   border-top: 1px solid var(--rule);
-  color: var(--faint);
+  color: var(--muted);
   font-size: .85rem;
 }
 
@@ -211,8 +212,17 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; padding: .
     background: #f8f7f3;
     padding: .65em 1em .75em;
   }
-  .toc-toggle { cursor: pointer; width: 100%; text-align: left; margin-bottom: 0; }
-  .toc-toggle::after { content: "▾"; float: right; color: var(--muted); transition: transform .15s ease; }
+  .toc-toggle {
+    cursor: pointer;
+    width: 100%;
+    min-height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+    margin-bottom: 0;
+  }
+  .toc-toggle::after { content: "▾"; color: var(--muted); transition: transform .15s ease; }
   .article-toc.open .toc-toggle { margin-bottom: .5em; }
   .article-toc.open .toc-toggle::after { transform: rotate(180deg); }
   .toc-nav { display: none; max-height: none; overflow: visible; }
@@ -229,15 +239,42 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; padding: .
   }
   .site-header {
     flex-wrap: wrap;
-    gap: .3rem .8rem;
+    align-items: center;
+    gap: .25rem .8rem;
     margin-bottom: 1.5rem;
-    padding-bottom: .8rem;
+    padding-bottom: .75rem;
   }
   .brand { font-size: 1.25rem; }
-  .header-right { gap: .3rem .75rem; }
-  .site-header nav { display: flex; flex-wrap: wrap; gap: .2rem .9rem; }
-  .site-header nav a { margin-left: 0; font-size: .88rem; }
-  .lang-switch { margin-left: 0; padding-left: .65rem; font-size: .78rem; gap: .45rem; }
+  .header-right { display: contents; }
+  .lang-switch {
+    order: 2;
+    margin-left: auto;
+    padding-left: 0;
+    border-left: none;
+    font-size: .78rem;
+    gap: .35rem;
+  }
+  .lang-switch a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    min-height: 28px;
+  }
+  .site-header nav {
+    order: 3;
+    flex-basis: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .15rem 1rem;
+  }
+  .site-header nav a {
+    margin-left: 0;
+    font-size: .9rem;
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+  }
   h1 { font-size: 1.42rem; }
   h2 { font-size: 1.18rem; margin-top: 1.6em; }
   h3 { font-size: 1.02rem; }

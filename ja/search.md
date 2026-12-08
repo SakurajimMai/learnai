@@ -6,10 +6,10 @@ robots: "noindex, follow"
 sitemap: false
 ---
 
-## Search
+## 検索
 
-<input id="q" type="search" placeholder="記事を検索…" autocomplete="off">
-<ul id="results"></ul>
+<input id="q" type="search" aria-label="記事を検索" placeholder="記事を検索…" autocomplete="off">
+<ul id="results" aria-live="polite"></ul>
 <script>
 const q = document.getElementById('q'), box = document.getElementById('results');
 let data = [];

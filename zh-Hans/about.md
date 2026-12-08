@@ -4,7 +4,7 @@ title: 关于
 description: "关于 LearnAI —— Brooks 的极简多语言 AI 学习与可复现训练实验笔记站。"
 ---
 
-## About
+## 关于
 
 LearnAI 是 Brooks 的 AI 学习笔记站,记录概念理解和真实实验的全过程。
 

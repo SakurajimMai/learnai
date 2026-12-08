@@ -252,10 +252,10 @@ window.MathJax = {
   {% if page.article %}<a class="brand" href="{{ '/' | append: plang | append: '/' | relative_url }}">{{ site.title | default: "LearnAI" }}</a>{% else %}<h1 class="brand-title"><a class="brand" href="{{ '/' | append: plang | append: '/' | relative_url }}">{{ site.title | default: "LearnAI" }}</a></h1>{% endif %}
   <div class="header-right">
     <nav aria-label="{{ nav_main_label }}">
-      <a href="{{ '/' | append: plang | append: '/' | relative_url }}">{{ nav_writing }}</a>
-      <a href="{{ '/' | append: plang | append: '/browse.html' | relative_url }}">{{ nav_browse }}</a>
-      <a href="{{ '/' | append: plang | append: '/about.html' | relative_url }}">{{ nav_about }}</a>
-      <a href="{{ '/' | append: plang | append: '/search.html' | relative_url }}">{{ nav_search }}</a>
+      <a href="{{ '/' | append: plang | append: '/' | relative_url }}"{% if in_tree and rest == "" %} class="active" aria-current="page"{% elsif in_tree and page.article %} class="active"{% endif %}>{{ nav_writing }}</a>
+      <a href="{{ '/' | append: plang | append: '/browse.html' | relative_url }}"{% if in_tree and rest == "browse.html" %} class="active" aria-current="page"{% elsif in_tree %}{% if rest == "tags.html" or rest == "years.html" or rest == "topics.html" %} class="active"{% endif %}{% endif %}>{{ nav_browse }}</a>
+      <a href="{{ '/' | append: plang | append: '/about.html' | relative_url }}"{% if in_tree and rest == "about.html" %} class="active" aria-current="page"{% endif %}>{{ nav_about }}</a>
+      <a href="{{ '/' | append: plang | append: '/search.html' | relative_url }}"{% if in_tree and rest == "search.html" %} class="active" aria-current="page"{% endif %}>{{ nav_search }}</a>
     </nav>
     <div class="lang-switch" role="navigation" aria-label="{{ nav_lang_label }}">
       {%- for L in site.languages %}
@@ -277,7 +277,7 @@ window.MathJax = {
 {{ content }}
   </article>
   <aside class="article-toc" id="articleToc">
-    <button class="toc-toggle" id="tocToggle" type="button" aria-expanded="true">{{ toc_label }}</button>
+    <button class="toc-toggle" id="tocToggle" type="button" aria-controls="tocNav">{{ toc_label }}</button>
     <nav class="toc-nav" id="tocNav" aria-label="{{ toc_label }}"></nav>
   </aside>
 </main>

@@ -4,7 +4,7 @@ title: 紹介
 description: "LearnAI について —— AI の概念理解と再現可能な実験記録をまとめる Brooks の個人ノート。"
 ---
 
-## About
+## 紹介
 
 LearnAI は Brooks の AI 学習ノートです。概念の理解と実際の実験の全過程を記録します。
 

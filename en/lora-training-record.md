@@ -80,7 +80,7 @@ As Table 1 shows, LoRA is not "a stronger fine-tune" — it is a **cheap, revers
 The size gap is easier to grasp as a chart: as Figure 1 shows, a LoRA and its base model sit two to three orders of magnitude apart.
 
 <figure>
-  <img src="../assets/fig-size-en.svg" alt="LoRA file size versus base-model size (log scale)">
+  <img src="../assets/fig-size-en.svg" alt="LoRA file size versus base-model size (log scale)" width="660" height="330" decoding="async">
   <figcaption>Figure 1. LoRA file size versus base-model size (measured in this article). The vertical axis is logarithmic: the two pairs differ by factors of roughly 40–175, so on a linear scale the LoRA bars would be nearly invisible; actual values are labelled on each bar. In ratio terms, the MOSS-Image base is about ×175 its LoRA (27.23 GB ÷ 155 MB) and the Anima base about ×41 (4.18 GB ÷ 102 MB).</figcaption>
 </figure>
 
@@ -121,7 +121,7 @@ The three LoRAs in this article were trained on two base models that are entirel
 The measured speed gap between the two generation versions is just as clear (Figure 2): at the same 832×1216, Turbo's 10-step distillation buys roughly 2.6× the speed.
 
 <figure>
-  <img src="../assets/fig-speed-en.svg" alt="Measured generation time for the two Anima versions">
+  <img src="../assets/fig-speed-en.svg" alt="Measured generation time for the two Anima versions" width="660" height="210" loading="lazy" decoding="async">
   <figcaption>Figure 2. Measured generation time for the two Anima generation versions (832×1216, Colab G4, server-side execution time in ComfyUI): Turbo v1.2 (10 steps), 1.79 s; Aesthetic v1.1 (30 steps), 4.64 s.</figcaption>
 </figure>
 
@@ -222,28 +222,28 @@ The opposite of the MOSS run: with the learning rate lowered to 2e-5, **the fina
 Lining the three runs up side by side gives a sense of their scale (Figure 3): dataset size, steps and wall time are all in the same range — the base model and the learning rate are the real variables.
 
 <figure>
-  <img src="../assets/fig-training-en.svg" alt="Dataset size, total steps and wall time for the three LoRA runs">
+  <img src="../assets/fig-training-en.svg" alt="Dataset size, total steps and wall time for the three LoRA runs" width="680" height="300" loading="lazy" decoding="async">
   <figcaption>Figure 3. Dataset size, total steps and wall time for the three LoRA runs (measured in this article). All three used rank 32, repeat 2 and 5 epochs; the learning rate was 1e-4 for MOSS/leeai and 2e-5 for the two Anima runs. Times are actual wall-clock values (the MOSS figure includes a 1-minute smoke test; the two Anima runs executed concurrently).</figcaption>
 </figure>
 
 Figure 4 draws the selection findings of Sections 4.4 and 6.1 together — note that it is not a measured curve, but a sketch of the visual-inspection conclusions.
 
 <figure>
-  <img src="../assets/fig-epoch-en.svg" alt="Where the best checkpoint falls, by learning rate (qualitative)">
+  <img src="../assets/fig-epoch-en.svg" alt="Where the best checkpoint falls, by learning rate (qualitative)" width="660" height="320" loading="lazy" decoding="async">
   <figcaption>Figure 4. Where the best checkpoint falls, as a function of learning rate (qualitative assessment). The vertical axis is the relative structural quality judged by eye under identical prompts and seeds — dimensionless, with no measurement scale, indicating trend only. MOSS (lr 1e-4) peaked at epoch-1 and degraded steadily afterwards (epoch-4, evaluated at strength 0.7, is the hollow point and did not recover); for Anima (lr 2e-5) only epoch-0 and epoch-4 were evaluated (dashed connector), and the final point was best.</figcaption>
 </figure>
 
 Two more data angles. The first is training throughput (Figure 5): the three combinations differ in it/s, but Su Qinghan and Mu Ningxue were measured while running concurrently and sharing compute, so these numbers give an order of magnitude only and must not be read as a ranking of the models.
 
 <figure>
-  <img src="../assets/fig-throughput-en.svg" alt="Measured training throughput of the three LoRA runs">
+  <img src="../assets/fig-throughput-en.svg" alt="Measured training throughput of the three LoRA runs" width="660" height="330" loading="lazy" decoding="async">
   <figcaption>Figure 5. Measured training throughput of the three runs (it/s, this article's measurements). MOSS/leeai: about 1.08 it/s (2,140 steps in about 33 minutes); Su Qinghan: about 1.34 it/s (1,960 steps in 1,463 s); Mu Ningxue: about 1.47 it/s (2,380 steps in about 1,620 s). The two Anima runs executed concurrently on one shared GPU, so their throughputs influenced each other and are not directly comparable.</figcaption>
 </figure>
 
 The second is the resolution distribution of the two Anima datasets (Figure 6): Su Qinghan's set is dominated by 1328×1944 vertical images, Mu Ningxue's by 832×1216, a clearly different mix of source aspect ratios.
 
 <figure>
-  <img src="../assets/fig-resolution-en.svg" alt="Resolution distribution of the two Anima datasets">
+  <img src="../assets/fig-resolution-en.svg" alt="Resolution distribution of the two Anima datasets" width="660" height="384" loading="lazy" decoding="async">
   <figcaption>Figure 6. Resolution distribution of the two Anima training datasets (counted for this article). Su Qinghan n=196 (after excluding the cover), Mu Ningxue n=238; resolutions are the source files' pixel dimensions and counts are images per size.</figcaption>
 </figure>
 
@@ -255,27 +255,27 @@ One "senpai" scene, every LoRA at hand: **library, cream knit sweater, plaid lon
 
 **1. MOSS + leeai_renqi (the original, this article's subject)**
 
-![Senpai with MOSS + leeai LoRA](../assets/senpai-moss-lora.jpg)
+<img src="../assets/senpai-moss-lora.jpg" alt="Senpai with MOSS + leeai LoRA" width="832" height="1216" loading="lazy" decoding="async">
 
 **2. MOSS, no LoRA**
 
-![Senpai with bare MOSS](../assets/senpai-moss-base.jpg)
+<img src="../assets/senpai-moss-base.jpg" alt="Senpai with bare MOSS" width="832" height="1216" loading="lazy" decoding="async">
 
 **3. Anima, no LoRA**
 
-![Senpai with bare Anima](../assets/senpai-anima-base.jpg)
+<img src="../assets/senpai-anima-base.jpg" alt="Senpai with bare Anima" width="832" height="1216" loading="lazy" decoding="async">
 
 **4. Anima + bantan taffy-style LoRA (0.95)**
 
-![Senpai with Anima + bantan](../assets/senpai-bantan.jpg)
+<img src="../assets/senpai-bantan.jpg" alt="Senpai with Anima + bantan" width="832" height="1216" loading="lazy" decoding="async">
 
 **5. Anima + su_qinghan (1.0)**
 
-![Senpai with Anima + Su Qinghan](../assets/senpai-su.jpg)
+<img src="../assets/senpai-su.jpg" alt="Senpai with Anima + Su Qinghan" width="832" height="1216" loading="lazy" decoding="async">
 
 **6. Anima + mu_ningxue (1.0)**
 
-![Senpai with Anima + Mu Ningxue](../assets/senpai-mu.jpg)
+<img src="../assets/senpai-mu.jpg" alt="Senpai with Anima + Mu Ningxue" width="832" height="1216" loading="lazy" decoding="async">
 
 ### 6.4 Conclusions
 
@@ -294,11 +294,11 @@ The six-way comparison varied clothes and scene; this set is more of a lab exper
 
 **Mu Ningxue version (seed 8)**
 
-![Mu Ningxue, red chaise version](../assets/ref-chaise-mu.jpg)
+<img src="../assets/ref-chaise-mu.jpg" alt="Mu Ningxue, red chaise version" width="832" height="1216" loading="lazy" decoding="async">
 
 **Su Qinghan version (final, seed 18)**
 
-![Su Qinghan, red chaise version](../assets/ref-chaise-su.jpg)
+<img src="../assets/ref-chaise-su.jpg" alt="Su Qinghan, red chaise version" width="832" height="1216" loading="lazy" decoding="async">
 
 The composition is nearly 1:1, yet every detail belongs to its character: Su's face is clearer, her eyes are not eaten by blush, her air is cool and composed; her ribbon turned from blue to teal-green and the black rose-pattern stockings became white rose ones — at the cost of a missing skirt hem and more exposed leg. Mu takes the alluring route, keeps the blue ribbon, and her outfit stays more complete. One shared mishap: at seed 8 both versions failed the same way — the dress was pulled by the dataset style into two straps with an exposed chest — and both were fixed by strengthening the clothing prompt and changing the seed.
 
@@ -306,11 +306,11 @@ The composition is nearly 1:1, yet every detail belongs to its character: Su's f
 
 **Mu Ningxue version**
 
-![Mu Ningxue, overhead version](../assets/ref-bed-mu.jpg)
+<img src="../assets/ref-bed-mu.jpg" alt="Mu Ningxue, overhead version" width="832" height="1216" loading="lazy" decoding="async">
 
 **Su Qinghan version**
 
-![Su Qinghan, overhead version](../assets/ref-bed-su.jpg)
+<img src="../assets/ref-bed-su.jpg" alt="Su Qinghan, overhead version" width="832" height="1216" loading="lazy" decoding="async">
 
 Su's version re-styles the whole environment as Chinese: a carved wooden headboard and Chinese lattice palace lamps (Mu's are Western bedside lamps), legs kicked up behind her (Mu lies straight). Her purple system (forehead mark / lips / nails) is highly recognizable and her face is clearer. The cost is again the outfit: Su's dress came out shorter and tighter, while Mu's stayed more complete.
 
