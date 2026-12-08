@@ -32,6 +32,7 @@
   var used = {};
   headings.forEach(function (h) { if (h.id) used[h.id] = true; });
 
+  var links = [];
   var list = document.createElement("ul");
   headings.forEach(function (h) {
     if (!h.id) h.id = slugify(h.textContent, used);
@@ -42,11 +43,85 @@
     a.textContent = h.textContent;
     li.appendChild(a);
     list.appendChild(li);
+    links.push(a);
   });
   nav.appendChild(list);
 
+  /* --- Active link handling -------------------------------------------
+     Setting .active also scrolls the sidebar's own scroll box (and only
+     that box) so the highlighted item is always visible inside it. */
+  var current = null;
+  function ensureVisible(link) {
+    if (aside.scrollHeight <= aside.clientHeight) return;
+    var ar = aside.getBoundingClientRect();
+    var lr = link.getBoundingClientRect();
+    var margin = 8;
+    if (lr.top < ar.top + margin) {
+      aside.scrollTop -= (ar.top + margin) - lr.top;
+    } else if (lr.bottom > ar.bottom - margin) {
+      aside.scrollTop += lr.bottom - (ar.bottom - margin);
+    }
+  }
+  function setActive(link) {
+    if (!link || link === current) {
+      if (link) ensureVisible(link);
+      return;
+    }
+    if (current) current.classList.remove("active");
+    link.classList.add("active");
+    current = link;
+    ensureVisible(link);
+  }
+
+  /* --- Scrollspy --------------------------------------------------------
+     Deterministic rule: the active heading is the LAST heading that has
+     scrolled past the activation line (25% below the viewport top).
+     When the page is scrolled to the very bottom, the last heading is
+     forced active (its top may never cross the line). */
+  var ticking = false;
+  function updateSpy() {
+    ticking = false;
+    var line = window.innerHeight * 0.25;
+    var activeHeading = headings[0];
+    for (var i = 0; i < headings.length; i++) {
+      if (headings[i].getBoundingClientRect().top <= line) {
+        activeHeading = headings[i];
+      } else {
+        break;
+      }
+    }
+    var doc = document.documentElement;
+    if (window.innerHeight + window.scrollY >= doc.scrollHeight - 2) {
+      activeHeading = headings[headings.length - 1];
+    }
+    setActive(nav.querySelector('a[href="#' + activeHeading.id + '"]'));
+  }
+  function onScroll() {
+    if (!ticking) {
+      ticking = true;
+      window.requestAnimationFrame(updateSpy);
+    }
+  }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll);
+
+  /* Clicking a TOC link activates it immediately (no waiting for the
+     scroll to settle), and on mobile collapses the box again so it does
+     not cover the text the reader just jumped to. */
+  nav.addEventListener("click", function (e) {
+    var a = e.target.closest ? e.target.closest("a") : null;
+    if (!a) return;
+    setActive(a);
+    if (mq.matches) {
+      aside.classList.remove("open");
+      if (toggle) toggle.setAttribute("aria-expanded", "false");
+    }
+  });
+
   /* Mobile placement: below the abstract (= before the first h2),
-     collapsible via the toggle button. Desktop: sidebar column. */
+     collapsible via the toggle button. Desktop: sidebar column, where
+     the toggle is a plain heading — disabled so it is not a dead,
+     focusable control. */
   var mq = window.matchMedia("(max-width: 900px)");
   var firstH2 = body.querySelector("h2");
   function relocate() {
@@ -55,13 +130,20 @@
         body.insertBefore(aside, firstH2);
       }
       aside.classList.remove("open");
-      if (toggle) toggle.setAttribute("aria-expanded", "false");
+      if (toggle) {
+        toggle.disabled = false;
+        toggle.setAttribute("aria-expanded", "false");
+      }
     } else {
       if (layout && aside.parentNode !== layout) {
         layout.appendChild(aside);
       }
-      if (toggle) toggle.setAttribute("aria-expanded", "true");
+      if (toggle) {
+        toggle.disabled = true;
+        toggle.setAttribute("aria-expanded", "true");
+      }
     }
+    onScroll();
   }
   relocate();
   if (mq.addEventListener) mq.addEventListener("change", relocate);
@@ -69,25 +151,11 @@
 
   if (toggle) {
     toggle.addEventListener("click", function () {
+      if (toggle.disabled) return;
       var open = aside.classList.toggle("open");
       toggle.setAttribute("aria-expanded", open ? "true" : "false");
     });
   }
 
-  if ("IntersectionObserver" in window) {
-    var current = null;
-    var spy = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting) {
-          if (current) current.classList.remove("active");
-          var link = nav.querySelector('a[href="#' + e.target.id + '"]');
-          if (link) {
-            link.classList.add("active");
-            current = link;
-          }
-        }
-      });
-    }, { rootMargin: "-20% 0px -70% 0px" });
-    headings.forEach(function (h) { spy.observe(h); });
-  }
+  updateSpy();
 })();
