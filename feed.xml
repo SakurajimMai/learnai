@@ -1,0 +1,38 @@
+---
+layout: null
+---
+<?xml version="1.0" encoding="UTF-8"?>
+{%- assign posts = site.pages | where: "article", true | sort: "date" | reverse -%}
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>{{ site.title | xml_escape }}</title>
+  <subtitle>{{ site.description | xml_escape }}</subtitle>
+  <link href="{{ '/feed.xml' | absolute_url | xml_escape }}" rel="self" type="application/atom+xml"/>
+  <link href="{{ '/' | absolute_url | xml_escape }}" rel="alternate" type="text/html"/>
+  <id>{{ '/' | absolute_url | xml_escape }}</id>
+  <icon>{{ '/assets/favicon.svg' | absolute_url | xml_escape }}</icon>
+  <updated>{% if posts.first %}{{ posts.first.date | date_to_xmlschema }}{% else %}{{ site.time | date_to_xmlschema }}{% endif %}</updated>
+  <author>
+    <name>{{ site.author | default: "Brooks" | xml_escape }}</name>
+  </author>
+  {%- for p in posts -%}
+    {%- assign seg = p.url | split: "/" -%}
+    {%- assign plang = seg[1] -%}
+    {%- assign post_url = p.url | absolute_url %}
+  <entry xml:lang="{{ plang }}">
+    <title>{{ p.title | xml_escape }}</title>
+    <link href="{{ post_url | xml_escape }}" rel="alternate" type="text/html" hreflang="{{ plang }}"/>
+    <id>{{ post_url | xml_escape }}</id>
+    <published>{{ p.date | date_to_xmlschema }}</published>
+    <updated>{{ p.date | date_to_xmlschema }}</updated>
+    <author>
+      <name>{{ p.author | default: site.author | default: "Brooks" | xml_escape }}</name>
+    </author>
+    {%- if p.description %}
+    <summary type="text">{{ p.description | xml_escape }}</summary>
+    {%- endif %}
+    {%- for t in p.tags %}
+    <category term="{{ t | xml_escape }}"/>
+    {%- endfor %}
+  </entry>
+  {%- endfor %}
+</feed>

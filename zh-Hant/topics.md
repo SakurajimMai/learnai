@@ -1,6 +1,7 @@
 ---
 layout: default
-title: Topics
+title: 主題分類
+description: "按 AI 技術主題歸類查看 LearnAI 的概念筆記與動手實驗完整記錄。"
 ---
 
 ## Topics

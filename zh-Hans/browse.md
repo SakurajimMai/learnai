@@ -1,6 +1,7 @@
 ---
 layout: default
-title: Browse
+title: 浏览目录
+description: "按标签、年份与技术主题结构化浏览 LearnAI 的全部 AI 学习与实验文章。"
 ---
 
 ## Browse

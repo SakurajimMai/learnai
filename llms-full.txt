@@ -1,0 +1,25 @@
+---
+layout: null
+---
+# LearnAI — Full Article Corpus
+
+Site: {{ '/' | absolute_url }}
+Index: {{ '/llms.txt' | absolute_url }}
+Description: {{ site.description }}
+{% capture bs %}\{% endcapture -%}
+{% assign posts = site.pages | where: "article", true | sort: "date" | reverse -%}
+{% for p in posts -%}
+{% assign seg = p.url | split: "/" -%}
+{% assign lang = seg[1] %}
+================================================================================
+Title: {{ p.title }}
+URL: {{ p.url | absolute_url }}
+Language: {{ lang }}
+Date: {{ p.date | date: "%Y-%m-%d" }}
+Author: {{ p.author | default: site.author | default: "Brooks" }}
+{% if p.topic %}Topic: {{ p.topic }}
+{% endif %}{% if p.tags %}Tags: {{ p.tags | join: ", " }}
+{% endif %}Description: {{ p.description }}
+--------------------------------------------------------------------------------
+{{ p.content | markdownify | strip_html | replace: "&#92;", bs | replace: "&#95;", "_" | replace: "&lt;", "<" | replace: "&gt;", ">" | replace: "&quot;", '"' | replace: "&#39;", "'" | replace: "&nbsp;", " " | replace: "&amp;", "&" | strip }}
+{% endfor %}

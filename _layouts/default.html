@@ -1,12 +1,16 @@
 <!DOCTYPE html>
 {%- assign seg = page.url | split: "/" -%}
-{%- assign plang = seg[1] | default: "en" -%}
+{%- assign plang = seg[1] -%}
 {%- assign in_tree = false -%}
 {%- assign nav_writing = "Writing" -%}
 {%- assign nav_browse = "Browse" -%}
 {%- assign nav_about = "About" -%}
 {%- assign nav_search = "Search" -%}
 {%- assign toc_label = "Contents" -%}
+{%- assign nav_main_label = "Main navigation" -%}
+{%- assign nav_lang_label = "Language" -%}
+{%- assign home_title = "LearnAI · AI Learning & Experiment Notes" -%}
+{%- assign og_locale = "en_US" -%}
 {%- assign footer_text = "LearnAI — AI learning notes, written in Markdown." -%}
 {%- assign site_desc = site.description -%}
 {%- case plang -%}
@@ -17,6 +21,10 @@
   {%- assign nav_about = "关于" -%}
   {%- assign nav_search = "搜索" -%}
   {%- assign toc_label = "目录" -%}
+  {%- assign nav_main_label = "主导航" -%}
+  {%- assign nav_lang_label = "语言切换" -%}
+  {%- assign home_title = "LearnAI · AI 学习与实验笔记" -%}
+  {%- assign og_locale = "zh_CN" -%}
   {%- assign footer_text = "LearnAI —— AI 学习笔记,全部用 Markdown 写成。" -%}
   {%- assign site_desc = "一个关于 AI 学习与动手实验的个人笔记本——概念是什么、怎么用,以及真实训练的完整记录:参数、结果与踩坑。" -%}
 {%- when "zh-Hant" -%}
@@ -26,6 +34,10 @@
   {%- assign nav_about = "關於" -%}
   {%- assign nav_search = "搜尋" -%}
   {%- assign toc_label = "目錄" -%}
+  {%- assign nav_main_label = "主導航" -%}
+  {%- assign nav_lang_label = "語言切換" -%}
+  {%- assign home_title = "LearnAI · AI 學習與實驗筆記" -%}
+  {%- assign og_locale = "zh_TW" -%}
   {%- assign footer_text = "LearnAI —— AI 學習筆記,全部用 Markdown 寫成。" -%}
   {%- assign site_desc = "一個關於 AI 學習與動手實驗的個人筆記本——概念是什麼、怎麼用,以及真實訓練的完整記錄:參數、結果與踩坑。" -%}
 {%- when "en" -%}
@@ -37,28 +49,193 @@
   {%- assign nav_about = "紹介" -%}
   {%- assign nav_search = "検索" -%}
   {%- assign toc_label = "目次" -%}
+  {%- assign nav_main_label = "メインナビゲーション" -%}
+  {%- assign nav_lang_label = "言語" -%}
+  {%- assign home_title = "LearnAI · AI 学習・実験ノート" -%}
+  {%- assign og_locale = "ja_JP" -%}
   {%- assign footer_text = "LearnAI —— AI 学習ノート、すべて Markdown で記述。" -%}
   {%- assign site_desc = "AI の学習と実践実験に関する個人ノート——概念とは何か、どう使うか、そして実際の訓練の完全な記録(パラメータ・結果・落とし穴)。" -%}
+{%- else -%}
+  {%- assign plang = page.lang | default: site.lang | default: "en" -%}
 {%- endcase -%}
+{%- if in_tree -%}
+  {%- assign rest = seg | slice: 2, seg.size | join: "/" -%}
+  {%- if rest == "index.html" -%}{%- assign rest = "" -%}{%- endif -%}
+{%- else -%}
+  {%- assign rest = "" -%}
+{%- endif -%}
+{%- if page.title and page.title != site.title -%}
+  {%- assign full_title = page.title | append: " · LearnAI" -%}
+{%- else -%}
+  {%- assign full_title = home_title -%}
+{%- endif -%}
 {%- if page.description -%}
   {%- assign page_desc = page.description -%}
+{%- elsif page.title and page.title != site.title -%}
+  {%- assign page_desc = page.title | append: " — " | append: site_desc -%}
 {%- else -%}
   {%- assign page_desc = site_desc -%}
 {%- endif -%}
+{%- assign page_author = page.author | default: site.author | default: "Brooks" -%}
+{%- assign robots_directive = page.robots | default: "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" -%}
+{%- assign canon_url = page.url | replace: "/index.html", "/" | absolute_url -%}
+{%- assign og_img_path = page.image | default: "/assets/og-card.png" -%}
+{%- assign og_img_url = og_img_path | absolute_url -%}
 <html lang="{{ plang }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% if page.title and page.title != site.title %}{{ page.title }} · {% endif %}LearnAI</title>
+<title>{{ full_title | escape }}</title>
 <meta name="description" content="{{ page_desc | escape }}">
-<link rel="canonical" href="{{ page.url | absolute_url }}">
-{%- if in_tree %}
-{%- assign rest = seg | slice: 2, seg.size | join: "/" -%}
+<meta name="robots" content="{{ robots_directive | escape }}">
+<meta name="author" content="{{ page_author | escape }}">
+<meta name="theme-color" content="#fdfdfb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1c1a" media="(prefers-color-scheme: dark)">
+{%- if page.article and page.tags %}
+<meta name="keywords" content="{{ page.tags | join: ', ' | escape }}">
+{%- endif %}
+<link rel="canonical" href="{{ canon_url }}">
+{%- if in_tree -%}
+{%- unless robots_directive contains "noindex" -%}
 {%- for L in site.languages %}
 <link rel="alternate" hreflang="{{ L }}" href="{{ '/' | append: L | append: '/' | append: rest | absolute_url }}">
 {%- endfor %}
 <link rel="alternate" hreflang="x-default" href="{{ '/en/' | append: rest | absolute_url }}">
+{%- endunless -%}
 {%- endif %}
+<link rel="icon" type="image/svg+xml" sizes="any" href="{{ '/assets/favicon.svg' | relative_url }}">
+<link rel="apple-touch-icon" sizes="180x180" href="{{ '/assets/apple-touch-icon.png' | relative_url }}">
+<link rel="alternate" type="application/atom+xml" title="LearnAI Feed" href="{{ '/feed.xml' | absolute_url }}">
+<link rel="alternate" type="text/plain" title="LLM Index" href="{{ '/llms.txt' | absolute_url }}">
+<meta property="og:type" content="{% if page.article %}article{% else %}website{% endif %}">
+<meta property="og:site_name" content="LearnAI">
+<meta property="og:title" content="{{ full_title | escape }}">
+<meta property="og:description" content="{{ page_desc | escape }}">
+<meta property="og:url" content="{{ canon_url }}">
+<meta property="og:image" content="{{ og_img_url }}">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{ full_title | escape }}">
+<meta property="og:locale" content="{{ og_locale }}">
+{%- if in_tree %}
+{%- for L in site.languages %}
+  {%- if L != plang %}
+    {%- case L -%}
+      {%- when "zh-Hans" -%}{%- assign alt_loc = "zh_CN" -%}
+      {%- when "zh-Hant" -%}{%- assign alt_loc = "zh_TW" -%}
+      {%- when "en" -%}{%- assign alt_loc = "en_US" -%}
+      {%- when "ja" -%}{%- assign alt_loc = "ja_JP" -%}
+    {%- endcase %}
+<meta property="og:locale:alternate" content="{{ alt_loc }}">
+  {%- endif %}
+{%- endfor %}
+{%- endif %}
+{%- if page.article %}
+<meta property="article:published_time" content="{{ page.date | date_to_xmlschema }}">
+<meta property="article:author" content="{{ page_author | escape }}">
+{%- if page.topic %}
+<meta property="article:section" content="{{ page.topic | escape }}">
+{%- endif %}
+{%- for t in page.tags %}
+<meta property="article:tag" content="{{ t | escape }}">
+{%- endfor %}
+{%- endif %}
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ full_title | escape }}">
+<meta name="twitter:description" content="{{ page_desc | escape }}">
+<meta name="twitter:image" content="{{ og_img_url }}">
+<meta name="twitter:image:alt" content="{{ full_title | escape }}">
+{% if page.article %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": {{ page.title | jsonify }},
+      "description": {{ page_desc | jsonify }},
+      "datePublished": "{{ page.date | date_to_xmlschema }}",
+      "dateModified": "{{ page.last_modified_at | default: page.date | date_to_xmlschema }}",
+      "inLanguage": {{ plang | jsonify }},
+      "url": {{ canon_url | jsonify }},
+      "mainEntityOfPage": {{ canon_url | jsonify }},
+      "image": {{ og_img_url | jsonify }},
+      {% if page.tags %}"keywords": {{ page.tags | join: ", " | jsonify }},{% endif %}
+      {% if page.topic %}"articleSection": {{ page.topic | jsonify }},{% endif %}
+      "author": { "@type": "Person", "name": {{ page_author | jsonify }}, "url": {{ '/' | append: plang | append: '/about.html' | absolute_url | jsonify }} },
+      "publisher": {
+        "@type": "Organization",
+        "name": "LearnAI",
+        "url": {{ '/' | absolute_url | jsonify }},
+        "logo": { "@type": "ImageObject", "url": {{ '/assets/apple-touch-icon.png' | absolute_url | jsonify }}, "width": 180, "height": 180 }
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "LearnAI", "item": {{ '/' | append: plang | append: '/' | absolute_url | jsonify }} },
+        { "@type": "ListItem", "position": 2, "name": {{ page.title | jsonify }}, "item": {{ canon_url | jsonify }} }
+      ]
+    }
+  ]
+}
+</script>
+{% elsif in_tree and rest == "" %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "LearnAI",
+  "alternateName": {{ home_title | jsonify }},
+  "description": {{ page_desc | jsonify }},
+  "url": {{ canon_url | jsonify }},
+  "inLanguage": {{ plang | jsonify }},
+  "author": { "@type": "Person", "name": {{ page_author | jsonify }}, "url": {{ '/' | append: plang | append: '/about.html' | absolute_url | jsonify }} },
+  "potentialAction": {
+    "@type": "SearchAction",
+    "target": {{ '/' | append: plang | append: '/search.html?q={search_term_string}' | absolute_url | jsonify }},
+    "query-input": "required name=search_term_string"
+  }
+}
+</script>
+{% elsif in_tree %}
+{%- assign page_schema_type = "CollectionPage" -%}
+{%- if rest == "about.html" -%}{%- assign page_schema_type = "AboutPage" -%}{%- endif %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "{{ page_schema_type }}",
+      "name": {{ full_title | jsonify }},
+      "description": {{ page_desc | jsonify }},
+      "url": {{ canon_url | jsonify }},
+      "inLanguage": {{ plang | jsonify }},
+      "isPartOf": { "@type": "WebSite", "name": "LearnAI", "url": {{ '/' | append: plang | append: '/' | absolute_url | jsonify }} }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "LearnAI", "item": {{ '/' | append: plang | append: '/' | absolute_url | jsonify }} },
+        { "@type": "ListItem", "position": 2, "name": {{ page.title | default: full_title | jsonify }}, "item": {{ canon_url | jsonify }} }
+      ]
+    }
+  ]
+}
+</script>
+{% else %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "name": {{ full_title | jsonify }},
+  "description": {{ page_desc | jsonify }},
+  "url": {{ canon_url | jsonify }},
+  "inLanguage": {{ plang | jsonify }}
+}
+</script>
+{% endif %}
 <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
 {% if page.article %}
 <script>
@@ -72,13 +249,26 @@ window.MathJax = {
 </head>
 <body{% if page.article %} class="article-page"{% endif %}>
 <header class="site-header">
-  <a class="brand" href="{{ '/' | relative_url }}">LearnAI</a>
-  <nav>
-    <a href="index.html">{{ nav_writing }}</a>
-    <a href="browse.html">{{ nav_browse }}</a>
-    <a href="about.html">{{ nav_about }}</a>
-    <a href="search.html">{{ nav_search }}</a>
-  </nav>
+  {% if page.article %}<a class="brand" href="{{ '/' | append: plang | append: '/' | relative_url }}">{{ site.title | default: "LearnAI" }}</a>{% else %}<h1 class="brand-title"><a class="brand" href="{{ '/' | append: plang | append: '/' | relative_url }}">{{ site.title | default: "LearnAI" }}</a></h1>{% endif %}
+  <div class="header-right">
+    <nav aria-label="{{ nav_main_label }}">
+      <a href="{{ '/' | append: plang | append: '/' | relative_url }}">{{ nav_writing }}</a>
+      <a href="{{ '/' | append: plang | append: '/browse.html' | relative_url }}">{{ nav_browse }}</a>
+      <a href="{{ '/' | append: plang | append: '/about.html' | relative_url }}">{{ nav_about }}</a>
+      <a href="{{ '/' | append: plang | append: '/search.html' | relative_url }}">{{ nav_search }}</a>
+    </nav>
+    <div class="lang-switch" role="navigation" aria-label="{{ nav_lang_label }}">
+      {%- for L in site.languages %}
+        {%- case L -%}
+          {%- when "zh-Hans" -%}{%- assign L_code = "ZH" -%}{%- assign L_full = "简体中文" -%}
+          {%- when "zh-Hant" -%}{%- assign L_code = "ZH-Hant" -%}{%- assign L_full = "繁體中文" -%}
+          {%- when "en" -%}{%- assign L_code = "EN" -%}{%- assign L_full = "English" -%}
+          {%- when "ja" -%}{%- assign L_code = "JA" -%}{%- assign L_full = "日本語" -%}
+        {%- endcase -%}
+      <a href="{{ '/' | append: L | append: '/' | append: rest | relative_url }}" lang="{{ L }}" hreflang="{{ L }}" title="{{ L_full }}"{% if in_tree and L == plang %} class="active" aria-current="true"{% endif %}>{{ L_code }}</a>
+      {%- endfor %}
+    </div>
+  </div>
 </header>
 {% if page.article %}
 <main class="article-layout">

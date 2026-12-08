@@ -1,7 +1,12 @@
 title: LearnAI
-description: A personal notebook on AI learning and hands-on experiments - what each concept is, how to use it, and full records of real training runs, parameters, results and pitfalls.
+description: "A personal notebook on AI learning and hands-on experiments: clear concepts, practical usage, and reproducible training runs, parameters, and pitfalls."
 url: "https://sakurajimmai.github.io"
+baseurl: "/learnai"
+author: Brooks
 lang: en
 languages: [zh-Hans, zh-Hant, en, ja]
 plugins:
   - jekyll-redirect-from
+exclude:
+  - README.md
+  - ARTICLE_PROMPT.md

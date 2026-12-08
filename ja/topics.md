@@ -1,6 +1,7 @@
 ---
 layout: default
-title: Topics
+title: トピック一覧
+description: "AI 技術トピック別に分類した LearnAI の学習ノートおよび実験記録の一覧。"
 ---
 
 ## Topics

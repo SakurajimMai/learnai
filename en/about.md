@@ -1,6 +1,7 @@
 ---
 layout: default
 title: About
+description: "About LearnAI — Brooks's minimalist multilingual notebook on AI concepts and reproducible training experiments."
 ---
 
 ## About

@@ -13,6 +13,3 @@ Each entry covers exactly one thing — a concept, or a real experiment: what it
 
 {% assign posts = site.pages | where: "article", true | sort: "date" | reverse %}{% for p in posts %}{% if p.dir == "/en/" %}- {{ p.date | date: "%d %b %Y" }} · [{{ p.title }}]({{ p.url | relative_url }}) · {% for t in p.tags %}#{{ t }} {% endfor %}
 {% endif %}{% endfor %}
-[All posts →](index.html) · [Browse directory →](browse.md)
-
-[简体中文](../zh-Hans/) · [繁體中文](../zh-Hant/) · [English](../en/) · [日本語](../ja/)

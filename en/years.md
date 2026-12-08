@@ -1,6 +1,7 @@
 ---
 layout: default
 title: Years
+description: "Chronological archive of AI learning notes and training records published on LearnAI by year."
 ---
 
 ## Years

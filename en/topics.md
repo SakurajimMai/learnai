@@ -1,6 +1,7 @@
 ---
 layout: default
 title: Topics
+description: "Explore LearnAI technical notes and hands-on experiment records grouped by AI topic."
 ---
 
 ## Topics

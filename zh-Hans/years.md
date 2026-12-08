@@ -1,6 +1,7 @@
 ---
 layout: default
-title: Years
+title: 年份归档
+description: "按发布年份时间线归档 LearnAI 的全部简体中文 AI 学习与训练实验文章。"
 ---
 
 ## Years

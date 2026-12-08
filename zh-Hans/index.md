@@ -13,6 +13,3 @@ title: LearnAI
 
 {% assign posts = site.pages | where: "article", true | sort: "date" | reverse %}{% for p in posts %}{% if p.dir == "/zh-Hans/" %}- {{ p.date | date: "%d %b %Y" }} · [{{ p.title }}]({{ p.url | relative_url }}) · {% for t in p.tags %}#{{ t }} {% endfor %}
 {% endif %}{% endfor %}
-[全部文章 →](index.html) · [Browse 目录 →](browse.md)
-
-[简体中文](../zh-Hans/) · [繁體中文](../zh-Hant/) · [English](../en/) · [日本語](../ja/)

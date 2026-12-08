@@ -1,6 +1,7 @@
 ---
 layout: default
-title: Tags
+title: タグ一覧
+description: "技術タグ別に整理した LearnAI の AI 概念ノート・学習実験記録の索引ページ。"
 ---
 
 ## Tags

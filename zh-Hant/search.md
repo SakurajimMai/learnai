@@ -1,6 +1,9 @@
 ---
 layout: default
-title: Search
+title: 搜尋
+description: "全文檢索 LearnAI 站內的繁體中文 AI 學習筆記與訓練實錄。"
+robots: "noindex, follow"
+sitemap: false
 ---
 
 ## Search
@@ -10,7 +13,12 @@ title: Search
 <script>
 const q = document.getElementById('q'), box = document.getElementById('results');
 let data = [];
-fetch('search.json').then(r => r.json()).then(d => { data = d; });
+fetch('search.json').then(r => r.json()).then(d => {
+  data = d;
+  const initQ = new URLSearchParams(location.search).get('q');
+  if (initQ && !q.value) q.value = initQ;
+  if (q.value.trim()) run();
+});
 function run() {
   const s = q.value.trim().toLowerCase();
   box.innerHTML = '';

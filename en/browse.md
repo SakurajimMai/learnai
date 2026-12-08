@@ -1,6 +1,7 @@
 ---
 layout: default
 title: Browse
+description: "Browse LearnAI articles structured by tags, publication years, and AI technical topics."
 ---
 
 ## Browse

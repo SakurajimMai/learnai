@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="LearnAI">
+  <title>LearnAI</title>
+  <style>
+    .bg { fill: #fdfdfb; stroke: #dcd9d0; }
+    .mono { fill: #1c1c1a; }
+    .spark { fill: #b3541e; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #1c1c1a; stroke: #3a3a35; }
+      .mono { fill: #fdfdfb; }
+      .spark { fill: #e07030; }
+    }
+  </style>
+  <rect class="bg" x="2" y="2" width="60" height="60" rx="14" stroke-width="2"/>
+  <path class="mono" d="M14 14 H30 V18 H26 V46 H42 V38 H46 V50 H14 V46 H18 V18 H14 Z"/>
+  <path class="spark" d="M43 12 C43.7 18.2 45.8 20.3 52 21 C45.8 21.7 43.7 23.8 43 30 C42.3 23.8 40.2 21.7 34 21 C40.2 20.3 42.3 18.2 43 12 Z"/>
+</svg>

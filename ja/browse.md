@@ -1,6 +1,7 @@
 ---
 layout: default
-title: Browse
+title: 記事一覧
+description: "タグ・公開年・技術トピックの軸から LearnAI の AI 学習・実験記事を一覧できます。"
 ---
 
 ## Browse

@@ -1,0 +1,26 @@
+---
+layout: null
+---
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+{%- for p in site.pages -%}
+  {%- assign seg = p.url | split: "/" -%}
+  {%- assign plang = seg[1] -%}
+  {%- if site.languages contains plang and p.sitemap != false and p.name != "search.json" and p.layout == "default" -%}
+    {%- assign rest = seg | slice: 2, seg.size | join: "/" -%}
+    {%- if rest == "index.html" -%}{%- assign rest = "" -%}{%- endif -%}
+    {%- assign loc_url = p.url | replace: "/index.html", "/" | absolute_url %}
+  <url>
+    <loc>{{ loc_url | xml_escape }}</loc>
+    {%- if p.date %}
+    <lastmod>{{ p.date | date_to_xmlschema }}</lastmod>
+    {%- endif %}
+    {%- for L in site.languages %}
+    <xhtml:link rel="alternate" hreflang="{{ L }}" href="{{ '/' | append: L | append: '/' | append: rest | absolute_url | xml_escape }}"/>
+    {%- endfor %}
+    <xhtml:link rel="alternate" hreflang="x-default" href="{{ '/en/' | append: rest | absolute_url | xml_escape }}"/>
+  </url>
+  {%- endif -%}
+{%- endfor %}
+</urlset>

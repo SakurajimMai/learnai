@@ -1,6 +1,7 @@
 ---
 layout: default
-title: About
+title: 關於
+description: "關於 LearnAI —— Brooks 的極簡多語言 AI 學習與可復現訓練實驗筆記站。"
 ---
 
 ## About

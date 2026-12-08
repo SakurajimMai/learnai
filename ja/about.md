@@ -1,6 +1,7 @@
 ---
 layout: default
-title: About
+title: 紹介
+description: "LearnAI について —— AI の概念理解と再現可能な実験記録をまとめる Brooks の個人ノート。"
 ---
 
 ## About

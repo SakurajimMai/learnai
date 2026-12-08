@@ -35,6 +35,12 @@ body {
   text-decoration: none;
   letter-spacing: .2px;
 }
+.brand-title {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
 .site-header nav a {
   color: var(--muted);
   text-decoration: none;
@@ -42,6 +48,25 @@ body {
   font-size: .92rem;
 }
 .site-header nav a:hover { color: var(--ink); }
+.header-right {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .35rem 0;
+}
+.lang-switch {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .55rem;
+  margin-left: 1rem;
+  padding-left: .9rem;
+  border-left: 1px solid var(--rule);
+  font-size: .8rem;
+  letter-spacing: .02em;
+}
+.lang-switch a { color: var(--muted); text-decoration: none; }
+.lang-switch a:hover { color: var(--ink); }
+.lang-switch a.active { color: var(--ink); font-weight: 600; }
 h1, h2, h3 {
   font-family: Georgia, "Times New Roman", "Songti SC", serif;
   line-height: 1.35;
@@ -209,8 +234,10 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; padding: .
     padding-bottom: .8rem;
   }
   .brand { font-size: 1.25rem; }
+  .header-right { gap: .3rem .75rem; }
   .site-header nav { display: flex; flex-wrap: wrap; gap: .2rem .9rem; }
   .site-header nav a { margin-left: 0; font-size: .88rem; }
+  .lang-switch { margin-left: 0; padding-left: .65rem; font-size: .78rem; gap: .45rem; }
   h1 { font-size: 1.42rem; }
   h2 { font-size: 1.18rem; margin-top: 1.6em; }
   h3 { font-size: 1.02rem; }

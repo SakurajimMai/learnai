@@ -1,6 +1,7 @@
 ---
 layout: default
-title: Years
+title: 年別アーカイブ
+description: "公開年ごとに時系列で整理した LearnAI 日本語版記事の年別アーカイブ。"
 ---
 
 ## Years

@@ -1,6 +1,7 @@
 ---
 layout: default
 title: Tags
+description: "Index of all AI concept and training experiment articles on LearnAI organized by technical tag."
 ---
 
 ## Tags

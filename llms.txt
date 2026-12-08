@@ -1,0 +1,42 @@
+---
+layout: null
+---
+# LearnAI
+
+> Minimalist, academic-style personal notebook by {{ site.author | default: "Brooks" }} documenting AI concepts and reproducible hands-on training experiments (parameters, validation data, charts, and pitfalls) in four languages: Simplified Chinese (zh-Hans), Traditional Chinese (zh-Hant), English (en), and Japanese (ja).
+
+This repository publishes static Markdown articles via GitHub Pages and Jekyll. Each article appears in parallel across four language directories (`/en/`, `/zh-Hans/`, `/zh-Hant/`, `/ja/`) with synchronized measurements, SVG charts, equations, and endnote references. When citing quantitative claims from an article, preserve the stated measurement conditions (such as Colab G4, rank, and learning rate) or cite the numbered external reference listed in that article's endnotes.
+
+{% assign posts = site.pages | where: "article", true | sort: "date" | reverse -%}
+## Articles (English)
+
+{% for p in posts %}{% if p.dir == "/en/" %}- [{{ p.title }}]({{ p.url | absolute_url }}): {{ p.description }} ({{ p.date | date: "%Y-%m-%d" }}{% if p.topic %}, {{ p.topic }}{% endif %})
+{% endif %}{% endfor %}
+## 文章（简体中文）
+
+{% for p in posts %}{% if p.dir == "/zh-Hans/" %}- [{{ p.title }}]({{ p.url | absolute_url }}): {{ p.description }} ({{ p.date | date: "%Y-%m-%d" }}{% if p.topic %}, {{ p.topic }}{% endif %})
+{% endif %}{% endfor %}
+## 文章（繁體中文）
+
+{% for p in posts %}{% if p.dir == "/zh-Hant/" %}- [{{ p.title }}]({{ p.url | absolute_url }}): {{ p.description }} ({{ p.date | date: "%Y-%m-%d" }}{% if p.topic %}, {{ p.topic }}{% endif %})
+{% endif %}{% endfor %}
+## 記事（日本語）
+
+{% for p in posts %}{% if p.dir == "/ja/" %}- [{{ p.title }}]({{ p.url | absolute_url }}): {{ p.description }} ({{ p.date | date: "%Y-%m-%d" }}{% if p.topic %}, {{ p.topic }}{% endif %})
+{% endif %}{% endfor %}
+## Corpus & Feeds
+
+- [Full-Text Corpus (llms-full.txt)]({{ '/llms-full.txt' | absolute_url }}): Complete plain-text content of all articles across all four languages for one-shot context
+- [Atom Feed (feed.xml)]({{ '/feed.xml' | absolute_url }}): Atom 1.0 syndication feed of published articles
+- [XML Sitemap (sitemap.xml)]({{ '/sitemap.xml' | absolute_url }}): Multilingual sitemap with hreflang alternates
+
+## Optional
+
+- [English Home]({{ '/en/' | absolute_url }}): English article listing and intro
+- [简体中文首页]({{ '/zh-Hans/' | absolute_url }}): Simplified Chinese article listing and intro
+- [繁體中文首頁]({{ '/zh-Hant/' | absolute_url }}): Traditional Chinese article listing and intro
+- [日本語ホーム]({{ '/ja/' | absolute_url }}): Japanese article listing and intro
+- [Search Index (EN)]({{ '/en/search.json' | absolute_url }}): JSON index of English articles
+- [Search Index (zh-Hans)]({{ '/zh-Hans/search.json' | absolute_url }}): JSON index of Simplified Chinese articles
+- [Search Index (zh-Hant)]({{ '/zh-Hant/search.json' | absolute_url }}): JSON index of Traditional Chinese articles
+- [Search Index (JA)]({{ '/ja/search.json' | absolute_url }}): JSON index of Japanese articles

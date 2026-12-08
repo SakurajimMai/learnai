@@ -1,6 +1,7 @@
 ---
 layout: default
-title: Years
+title: 年份歸檔
+description: "按發佈年份時間線歸檔 LearnAI 的全部繁體中文 AI 學習與訓練實驗文章。"
 ---
 
 ## Years

@@ -1,6 +1,7 @@
 ---
 layout: default
-title: Tags
+title: 標籤索引
+description: "按技術標籤分類彙總 LearnAI 站內的 AI 概念解析與訓練實錄文章。"
 ---
 
 ## Tags
