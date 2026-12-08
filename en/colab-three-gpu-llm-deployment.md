@@ -126,6 +126,14 @@ The product of attempt 4 is shown in Figure 3.
 
 The real information in the pelican test is not the drawing but the first three failures: **with thinking enabled, this model falls into non-converging reasoning on a task like "draw an SVG", which demands long spatial planning, and 6,000 tokens still do not reach the answer**; with thinking disabled, the drawing succeeds in one pass. This has the same root cause as the truncated translation in Section 3.3.
 
+### 3.5 Repetition on the L4: a low-tier quantization failure mode
+
+In actual use, the L4 deployment (IQ2_XS) produced heavy repetition: the same sentence or paragraph recurred within a single generation, in bad cases filling most of the output (the author's usage observation, 2026-12-08; qualitative, with no controlled counting). Per the author's report, the phenomenon was concentrated on the L4 deployment.
+
+Mechanistically, this matches IQ2_XS's distributional distortion: its official mean KL is 0.337590, about 3.6 times that of Q6_K (0.094990), and its top-1 agreement is only 79.756%<sup><a href="#ref-1">[1]</a></sup>. Autoregressive generation amplifies such distortion — once a phrase happens to repeat, its presence in the context raises its own conditional probability, while low-bit quantization compresses the logit gaps between candidates, so the model locks into a repetition loop more easily. The default sampling path of all three deployments also had no repetition penalty engaged (llama-server's `repeat_penalty` defaults to 1.0, and client-side frequency/presence penalties default to 0), leaving no external force to break the loop. Note that this mechanism is an analytical inference from the official distortion data and from how generation works, not the result of a controlled experiment.
+
+Mitigation has two layers. Parameters (client-side settings): a frequency_penalty of 0.3–0.5, or a `repeat_penalty` of 1.08–1.12 (choose one; avoid stacking them); temperature 0.7–0.85 and top_p 0.9–0.95, avoiding greedy decoding; and thinking off for long tasks. Structural: a 35B model in 24 GB of VRAM can only run at roughly 2-bit quantization, and repetition cannot be eliminated at that tier — for text quality on an L4, run a smaller model at the Q4/Q5 tier instead, or hand long-form generation to the G4.
+
 ## 4. Results and discussion
 
 Table 5 summarizes the six dimensions: deployment ceiling, single-stream experience, long-context capability, concurrent throughput, output quality and cost efficiency. Speeds, rates and agreement rates in the table are measured or official data; the scores are a qualitative assessment by the author based on that data, not measured metrics.
@@ -153,7 +161,7 @@ Three discussion points. First, **the quantization gap is the entire quality gap
 
 ## 6. Conclusion
 
-For the same model on three Colab GPUs, the right choice depends on how the service is used. For a single daily user, pick the L4: 61 tok/s is ample and its cost efficiency is the highest, at the price of the lowest quantization fidelity. For speed, quality, long-context stability and concurrency, pick the G4: it leads on five of the six dimensions and is second on cost efficiency. The A100 is a fallback for when the G4 has no capacity. Two lessons matter more than the choice itself. First, fix the quantization tier from VRAM before deploying: once the tier is fixed, the ceilings for speed and quality are fixed with it. Second, on long-output tasks this model's reasoning chain can consume the entire token budget — the pelican test proved it with two consecutive zero-output attempts — so either disable thinking, or budget generously. There is no third option.
+For the same model on three Colab GPUs, the right choice depends on how the service is used. For a single daily user, pick the L4: 61 tok/s is ample and its cost efficiency is the highest, at the price of the lowest quantization fidelity and the repetition observed in actual use (Section 3.5). For speed, quality, long-context stability and concurrency, pick the G4: it leads on five of the six dimensions and is second on cost efficiency. The A100 is a fallback for when the G4 has no capacity. Two lessons matter more than the choice itself. First, fix the quantization tier from VRAM before deploying: once the tier is fixed, the ceilings for speed and quality are fixed with it. Second, on long-output tasks this model's reasoning chain can consume the entire token budget — the pelican test proved it with two consecutive zero-output attempts — so either disable thinking, or budget generously. There is no third option.
 
 ## References / Notes
 
