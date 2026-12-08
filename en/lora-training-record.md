@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "LoRA Training Record"
+description: "A full record of three LoRA training runs on Colab G4 (2026-12-07): a photorealistic character LoRA on MOSS-Image and two anime character LoRAs on Anima — principles, parameters, validation results and pitfalls."
 article: true
 redirect_from:
   - /en/moss-image-lora-training.html
@@ -29,7 +30,7 @@ Other languages: [简体中文](../zh-Hans/lora-training-record.md) · [繁體�
 LoRA (Low-Rank Adaptation) was proposed by Hu et al. in 2021 <sup><a href="#ref-1">[1]</a></sup>. The problem it solves: full fine-tuning updates every weight of a large model — expensive to train, and the result is another full-size model. LoRA starts from an observation: **the weight change ΔW needed to adapt to a new task is itself "low-rank"**, so it can be approximated by the product of two small matrices:
 
 - The original weights W stay **frozen** and are never updated
-- A side branch is attached in parallel: ΔW = B·A. A first projects down to `rank` dimensions, B projects back up; the rank is far smaller than the original matrix dimensions (all three LoRAs in this article use rank 32)
+- A side branch is attached in parallel: ΔW = B·A. A first projects down to `rank` dimensions, B projects back up; the rank is far smaller than the original matrix dimensions (all three LoRAs in this article use rank 32, i.e. <span>&#92;(r &#92;ll &#92;min(d, k)&#92;)</span>)
 - Training updates only A and B; the effective weight is W + (alpha / rank)·ΔW, where **alpha** is a scaling factor
 - At load time there are two options: **merge** ΔW back into W (no extra inference latency), or keep it as a separate **side-loaded** file whose strength can be adjusted live and removed at any time — the image-generation ecosystem uses the latter
 
@@ -316,6 +317,18 @@ Su's version re-styles the whole environment as Chinese: a carved wooden headboa
 ### 7.3 Takeaways
 
 With the same base, composition and seed, swapping the character LoRA changes **more than the face**: the environment style, how complete the clothing stays, and the entire color system all move with it. At strength 1.0, the dataset style's erosion of the prompt is real — even an explicit instruction like what to wear gets rewritten, the same phenomenon as Mu's slipped sweater in Section 6. For controllable output, leave room to iterate on strength, clothing-prompt weight, and seed.
+
+## 8. Conclusion
+
+The measurements in this article support four conclusions:
+
+- **A small dataset and a light patch are enough for character customization**: 196–238 images, rank 32, about 2,000 steps and under half an hour produce a usable character LoRA; the result is about 102–155 MB, roughly 1/175–1/41 of the base model's size (Figure 1), so storage, distribution and rollback are all cheap.
+- **The best epoch is decided by the learning rate, and must be verified one by one**: at lr 1e-4 the first epoch was best and structure degraded afterwards; at 2e-5 the final epoch was best (Figure 4). The reliable workflow is to keep a checkpoint per epoch and select with the same prompt and seed.
+- **A character LoRA rewrites more than the character**: at strength 1.0, clothing, environment and the color system are rewritten by the dataset style (Sections 6 and 7). Controllable generation means leaving room to iterate on strength, prompt weight and seed.
+- **Choose the base by task and license**: for realistic or general subjects, or when commercial licensing matters, choose MOSS-Image (Apache-2.0); for anime subjects, generation speed and low cost, choose Anima — under its non-commercial license (Table 2).
+
+The limitations are equally clear: the three runs were not a systematic hyperparameter comparison, epoch quality was judged qualitatively by eye, and the conclusions apply to the "small dataset + character/style LoRA" setting. Filtering structurally distorted dataset samples, per-image detailed captions and a systematic learning-rate comparison are left to a follow-up record.
+
 ## References / Endnotes
 
 <p class="ref-item" id="ref-1">1. Hu, E. J. et al. <em>LoRA: Low-Rank Adaptation of Large Language Models</em>. arXiv:2106.09685, 2021. <a href="https://arxiv.org/abs/2106.09685">https://arxiv.org/abs/2106.09685</a> (accessed 2026-12-07)</p>

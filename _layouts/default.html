@@ -1,10 +1,64 @@
 <!DOCTYPE html>
-<html lang="en">
+{%- assign seg = page.url | split: "/" -%}
+{%- assign plang = seg[1] | default: "en" -%}
+{%- assign in_tree = false -%}
+{%- assign nav_writing = "Writing" -%}
+{%- assign nav_browse = "Browse" -%}
+{%- assign nav_about = "About" -%}
+{%- assign nav_search = "Search" -%}
+{%- assign toc_label = "Contents" -%}
+{%- assign footer_text = "LearnAI — AI learning notes, written in Markdown." -%}
+{%- assign site_desc = site.description -%}
+{%- case plang -%}
+{%- when "zh-Hans" -%}
+  {%- assign in_tree = true -%}
+  {%- assign nav_writing = "文章" -%}
+  {%- assign nav_browse = "浏览" -%}
+  {%- assign nav_about = "关于" -%}
+  {%- assign nav_search = "搜索" -%}
+  {%- assign toc_label = "目录" -%}
+  {%- assign footer_text = "LearnAI —— AI 学习笔记,全部用 Markdown 写成。" -%}
+  {%- assign site_desc = "一个关于 AI 学习与动手实验的个人笔记本——概念是什么、怎么用,以及真实训练的完整记录:参数、结果与踩坑。" -%}
+{%- when "zh-Hant" -%}
+  {%- assign in_tree = true -%}
+  {%- assign nav_writing = "文章" -%}
+  {%- assign nav_browse = "瀏覽" -%}
+  {%- assign nav_about = "關於" -%}
+  {%- assign nav_search = "搜尋" -%}
+  {%- assign toc_label = "目錄" -%}
+  {%- assign footer_text = "LearnAI —— AI 學習筆記,全部用 Markdown 寫成。" -%}
+  {%- assign site_desc = "一個關於 AI 學習與動手實驗的個人筆記本——概念是什麼、怎麼用,以及真實訓練的完整記錄:參數、結果與踩坑。" -%}
+{%- when "en" -%}
+  {%- assign in_tree = true -%}
+{%- when "ja" -%}
+  {%- assign in_tree = true -%}
+  {%- assign nav_writing = "記事" -%}
+  {%- assign nav_browse = "一覧" -%}
+  {%- assign nav_about = "紹介" -%}
+  {%- assign nav_search = "検索" -%}
+  {%- assign toc_label = "目次" -%}
+  {%- assign footer_text = "LearnAI —— AI 学習ノート、すべて Markdown で記述。" -%}
+  {%- assign site_desc = "AI の学習と実践実験に関する個人ノート——概念とは何か、どう使うか、そして実際の訓練の完全な記録(パラメータ・結果・落とし穴)。" -%}
+{%- endcase -%}
+{%- if page.description -%}
+  {%- assign page_desc = page.description -%}
+{%- else -%}
+  {%- assign page_desc = site_desc -%}
+{%- endif -%}
+<html lang="{{ plang }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% if page.title %}{{ page.title }} · {% endif %}LearnAI</title>
-<meta name="description" content="{{ site.description }}">
+<title>{% if page.title and page.title != site.title %}{{ page.title }} · {% endif %}LearnAI</title>
+<meta name="description" content="{{ page_desc | escape }}">
+<link rel="canonical" href="{{ page.url | absolute_url }}">
+{%- if in_tree %}
+{%- assign rest = seg | slice: 2, seg.size | join: "/" -%}
+{%- for L in site.languages %}
+<link rel="alternate" hreflang="{{ L }}" href="{{ '/' | append: L | append: '/' | append: rest | absolute_url }}">
+{%- endfor %}
+<link rel="alternate" hreflang="x-default" href="{{ '/en/' | append: rest | absolute_url }}">
+{%- endif %}
 <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
 {% if page.article %}
 <script>
@@ -20,79 +74,29 @@ window.MathJax = {
 <header class="site-header">
   <a class="brand" href="{{ '/' | relative_url }}">LearnAI</a>
   <nav>
-    <a href="index.html">Writing</a>
-    <a href="browse.html">Browse</a>
-    <a href="about.html">About</a>
-    <a href="search.html">Search</a>
+    <a href="index.html">{{ nav_writing }}</a>
+    <a href="browse.html">{{ nav_browse }}</a>
+    <a href="about.html">{{ nav_about }}</a>
+    <a href="search.html">{{ nav_search }}</a>
   </nav>
 </header>
 {% if page.article %}
-{%- assign toc_label = "目录" -%}
-{%- if page.url contains "/zh-Hant/" -%}{%- assign toc_label = "目錄" -%}
-{%- elsif page.url contains "/ja/" -%}{%- assign toc_label = "目次" -%}
-{%- elsif page.url contains "/en/" -%}{%- assign toc_label = "Contents" -%}
-{%- endif -%}
 <main class="article-layout">
   <article class="article-body">
     <p class="meta">{{ page.date | date: "%d %b %Y" }}{% if page.tags %} &nbsp;·&nbsp; {% for t in page.tags %}#{{ t }} {% endfor %}{% endif %}</p>
 {{ content }}
   </article>
-  <aside class="article-toc" id="articleToc" aria-label="{{ toc_label }}">
+  <aside class="article-toc" id="articleToc">
     <button class="toc-toggle" id="tocToggle" type="button" aria-expanded="true">{{ toc_label }}</button>
-    <nav class="toc-nav" id="tocNav"></nav>
+    <nav class="toc-nav" id="tocNav" aria-label="{{ toc_label }}"></nav>
   </aside>
 </main>
-<script>
-(function () {
-  var body = document.querySelector(".article-body");
-  var nav = document.getElementById("tocNav");
-  var aside = document.getElementById("articleToc");
-  var toggle = document.getElementById("tocToggle");
-  if (!body || !nav || !aside) return;
-  var headings = body.querySelectorAll("h2, h3");
-  if (!headings.length) { aside.style.display = "none"; return; }
-  var list = document.createElement("ul");
-  var links = [];
-  headings.forEach(function (h, i) {
-    if (!h.id) {
-      h.id = "section-" + (i + 1);
-    }
-    var li = document.createElement("li");
-    li.className = h.tagName === "H3" ? "toc-h3" : "toc-h2";
-    var a = document.createElement("a");
-    a.href = "#" + h.id;
-    a.textContent = h.textContent;
-    li.appendChild(a);
-    list.appendChild(li);
-    links.push(a);
-  });
-  nav.appendChild(list);
-  if (toggle) {
-    toggle.addEventListener("click", function () {
-      var open = aside.classList.toggle("open");
-      toggle.setAttribute("aria-expanded", open || window.innerWidth > 900 ? "true" : "false");
-    });
-  }
-  if ("IntersectionObserver" in window) {
-    var current = null;
-    var spy = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting) {
-          if (current) current.classList.remove("active");
-          var link = nav.querySelector('a[href="#' + e.target.id + '"]');
-          if (link) { link.classList.add("active"); current = link; }
-        }
-      });
-    }, { rootMargin: "-20% 0px -70% 0px" });
-    headings.forEach(function (h) { spy.observe(h); });
-  }
-})();
-</script>
+<script src="{{ '/assets/js/toc.js' | relative_url }}" defer></script>
 {% else %}
 <main>
 {{ content }}
 </main>
 {% endif %}
-<footer class="site-footer">LearnAI — AI learning notes, written in Markdown.</footer>
+<footer class="site-footer">{{ footer_text }}</footer>
 </body>
 </html>
