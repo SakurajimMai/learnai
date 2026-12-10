@@ -1,10 +1,10 @@
 ---
 layout: default
 title: "Deploying the Same LLM on Three Colab GPUs: A Measured Comparison"
-description: "The same Qwen4-35B GGUF model deployed on Colab G4, A100 and L4 GPUs, with measured speed, long-context, concurrency and cost results, plus a full pelican SVG test record."
+description: "Qwen4-35B measured on Colab G4, A100 and L4, plus a 10 Dec follow-up re-test on the same G4 with the Infernix engine and a pelican SVG test."
 article: true
 date: 2026-12-08
-last_modified_at: 2026-12-08
+last_modified_at: 2026-12-10
 tags: [colab, gpu, llama-cpp, gguf, benchmark]
 topic: Model deployment benchmark
 ---
@@ -13,11 +13,11 @@ Other languages: [简体中文](../zh-Hans/colab-three-gpu-llm-deployment.md) ·
 
 # Deploying the Same LLM on Three Colab GPUs: A Measured Comparison
 
-**Abstract**: This article records the deployment of a single model, Qwen4-35B-A3B-Uncensored (GGUF), on three Google Colab GPU tiers — G4, A100 and L4 — on 7–8 December 2026. All three machines ran the same llama.cpp server with an identical 256K context setting; the only systematic difference was the quantization tier that VRAM forced on each: Q6_K on the G4, IQ3_S on the A100 and IQ2_XS on the L4. Measured generation speeds were 172, 84 and 61 tok/s respectively, yet cost efficiency per compute unit was highest on the L4. By re-test time the A100 and L4 sessions had vanished, so only the G4 completed the follow-up tests — time to first token, a 20.8K-token retrieval test, three-way concurrency and the pelican SVG test — the last of which exposed how this model's reasoning chain can consume the entire output budget.
+**Abstract**: This article records the deployment of a single model, Qwen4-35B-A3B-Uncensored (GGUF), on three Google Colab GPU tiers — G4, A100 and L4 — on 7–8 December 2026. All three machines ran the same llama.cpp server with an identical 256K context setting; the only systematic difference was the quantization tier that VRAM forced on each: Q6_K on the G4, IQ3_S on the A100 and IQ2_XS on the L4. Measured generation speeds were 172, 84 and 61 tok/s respectively, yet cost efficiency per compute unit was highest on the L4. By re-test time the A100 and L4 sessions had vanished, so only the G4 completed the follow-up tests — time to first token, a 20.8K-token retrieval test, three-way concurrency and the pelican SVG test — the last of which exposed how this model's reasoning chain can consume the entire output budget. A follow-up measurement on 10 December re-ran the same G4 with the Infernix engine and an NVFP4 variant: single-stream speed rose to 248.3 tok/s, eight-way aggregate throughput reached 585.2 tok/s and the pelican test succeeded in one attempt, while single-stream cost efficiency remained below the L4 (Section 6).
 
 **Keywords**: Colab; GPU; llama.cpp; GGUF quantization; inference deployment; pelican test
 
-> Deployment dates: 2026-12-07 to 2026-12-08 | Deployed by: Brooks | Toolchain: Google Colab CLI + llama.cpp (`llama-server`) + Cloudflare quick tunnel
+> Deployment dates: 2026-12-07 to 2026-12-08 | Deployed by: Brooks | Toolchain: Google Colab CLI + llama.cpp (`llama-server`) + Cloudflare quick tunnel; follow-up re-test 2026-12-10 with the Colab-qwen4-35b-a3b launcher + Infernix
 
 ---
 
@@ -159,9 +159,73 @@ Three discussion points. First, **the quantization gap is the entire quality gap
 - **The reasoning chain eats the output budget**: see Sections 3.3 and 3.4. For this model, any task requiring long code or long prose should either disable thinking or raise `max_tokens` several-fold.
 - **G4 capacity has to be won**: the first G4 request stalled, a later one returned 503 (no capacity), and the machine was finally obtained through a scheduled retry running once a minute; the A100 and L4 both succeeded on the first attempt. If the G4 is the main machine, allocation time is part of the deployment cost.
 
-## 6. Conclusion
+## 6. Follow-up: the same G4, a different engine (2026-12-10)
+
+On 10 December the author obtained a G4 again and deployed a Qwen4-35B model of the same class using the default configuration of the community launcher Colab-qwen4-35b-a3b<sup><a href="#ref-4">[4]</a></sup>, then ran a benchmark round inside the VM against the local address at temperature 0, using the same methodology as Section 3. This section records that follow-up measurement and puts it in one table with the three earlier deployments. First, the cost of obtaining the card: three rounds of scheduled retries across 9–10 December, 30 attempts in total, succeeded only on the sixth attempt of the third round; the first 29 attempts all returned capacity-related HTTP 503 with no charge — the Section 5 warning that a G4 must be fought for stretched to a two-day scale this time.
+
+### 6.1 Setup and confounders
+
+The differences from the earlier G4 deployment must be stated before any numbers, or the speed comparison below will be misread as a pure engine comparison:
+
+- **Different model variant**: the earlier deployment was AtomicChat's Qwen4-35B-A3B-Uncensored GGUF (Q6_K); this one is the launcher default `yanauto/Qwen4-35B-A3B-Heretic-NVFP4-Dense8-Infernix` (NVFP4 weights; the server's `/v1/models` reports a file size of about 22.4 GB), with a Loop depth adapter at T=3.
+- **Different engine**: llama.cpp before, Infernix now, with DFlash2 speculative decoding and INT8 KV cache enabled by default. In the long-generation test the server reported 575 of 1,158 draft tokens accepted (about 49.7%, from the server timings measured here); speculative decoding is one source of the speed gain, but its isolated contribution cannot be separated from this round of data.
+- **Thinking is forced on**: the launcher's reverse proxy maps thinking-off requests to a low thinking level, so every request in this round carried a reasoning segment; the thinking-off condition of the earlier re-test cannot be reproduced.
+- **Different context**: 1,048,576 (1M) configured here versus 262,144 (256K) on the three earlier deployments; measured VRAM use was 92,133 / 97,887 MiB (`nvidia-smi`, measured here).
+
+This section therefore compares deployment recipes on the same card, not engines under controlled conditions.
+
+### 6.2 Measured results
+
+The results of this round are given in Table 6.
+
+<p class="table-caption">Table 6 Follow-up results for G4 + Infernix (measured here, 2026-12-10, in-VM direct connection, temperature 0)</p>
+
+| Item | Condition | Result |
+|---|---|---|
+| Time to first token | Short prompt, streaming, 3 runs | First chunk 0.057 / 0.021 / 0.021 s (median 0.021 s); first content character median 0.397 s (reasoning segment first) |
+| Streaming generation speed | 180 tokens generated, 3 runs | 246.3 / 248.3 / 248.8 tok/s (median 248.3 tok/s; including 86 reasoning tokens) |
+| Long generation | 1,024-token cap | Full 1,024 tokens in 4.06 s, 252.2 tok/s overall (255.8 tok/s in server timings) |
+| Long-context retrieval | 21,683-token prompt, code `ORCHID-4827` buried mid-text | Answered correctly in 1.54 s; reasoning only 11 characters; server prompt processing 14,632 tok/s |
+| Long-context retrieval (128K class) | 128,863-token prompt, code `FALCON-9153` buried mid-text | Answered correctly in 8.50 s (8,192 tokens served from cache) |
+| Three-way concurrency | 3 simultaneous requests, 300-token cap each | 2.17 s wall clock, 900 tokens total, 414.9 tok/s aggregate |
+| Eight-way concurrency | 8 simultaneous requests, 300-token cap each | 4.10 s wall clock, 2,400 tokens total, 585.2 tok/s aggregate |
+
+Three notes. First, the two TTFT definitions must be kept apart: the 0.021 s first chunk is comparable to, and faster than, the earlier G4's 0.076 s; but because thinking is forced on, the user sees content at 0.397 s, which is the perceived time to first token. Second, the filler text in both retrieval tests is highly repetitive, so prompt-processing speed does not extrapolate to natural text; the 128K-class test also had 8,192 tokens hit the previous round's cached prefix. What they establish is that attention retrieval is reliable at this scale and that the 1M configuration works at least at the 128K scale; the full 1M was not tested. Third, every concurrency request generated the full 300 tokens and was truncated by the cap, so aggregate throughput is completed tokens divided by wall-clock time; the eight-way aggregate of 585.2 tok/s is about 2.4 times the single-stream median speed.
+
+The quality items match the earlier article: `17+25*3-8` answered 84, correct (15 reasoning tokens); the bat-and-ball problem answered $0.05, correct (51 reasoning tokens); the French, German and Japanese translations completed in full within the 300-token cap (83 tokens total, 44 reasoning), with no repeat of the earlier truncation. A vision check also passed: sent a synthetic image of a red square on a blue background, the model correctly identified the red square and the red and blue colors (0.33 s, measured here).
+
+The pelican test used exactly the prompt from Section 3.4 and was run once: `max_tokens` 6,000, natural stop after 3.74 s and 1,752 tokens, of which reasoning was only 17 tokens (78 characters) and content 3,298 characters of complete, closed SVG. The result is shown in Figure 4.
+
+<figure>
+  <img src="../assets/pelican-g4-infernix.svg" alt="Pelican riding a bicycle SVG generated by the Infernix deployment on the G4: white pelican with orange beak and pouch, wing reaching to the handlebar, orange legs on the pedals, red bicycle with spoked wheels" width="400" height="300" loading="lazy" decoding="async">
+  <figcaption>Figure 4 Pelican test result (G4, Infernix, forced low-level thinking, generated here, original SVG unmodified). Qualitative assessment (visual inspection): the pelican's beak, pouch, wing and legs are sensibly placed, the wing reaches the handlebar and the legs land on the pedals; both spoked wheels and the red frame are complete, and the riding posture holds together.</figcaption>
+</figure>
+
+The starkest contrast with Section 3.4 is reasoning length: with thinking on, the earlier deployment burned all 6,000 tokens on reasoning and produced zero output; here, under forced low-level thinking, reasoning was 17 tokens and the drawing succeeded in one attempt. As Section 6.1 notes, the model variant, Loop adapter and thinking level all differ, so this cannot be attributed to any single factor; the only warranted conclusion is that **under this deployment recipe, the reasoning chain no longer consumed the output budget**, and neither of the two earlier failure points — the translation item and the pelican item — recurred.
+
+### 6.3 Side-by-side with the three earlier deployments
+
+Table 7 puts this round next to the three earlier deployments.
+
+<p class="table-caption">Table 7 This round's G4 + Infernix versus the three earlier deployments (measured here; cost efficiency derived via Equation (1))</p>
+
+| Metric | G4 + Infernix (this round) | G4 + Q6_K | A100 + IQ3_S | L4 + IQ2_XS |
+|---|---|---|---|---|
+| Single-stream generation speed | 248.3 tok/s (streaming median) | 172 tok/s | 84 tok/s | 61 tok/s |
+| TTFT | 0.021 s (first chunk) / 0.397 s (first content) | 0.076 s | Not measured | Not measured |
+| ~21K retrieval | 1.54 s (21,683 tokens) | 2.67 s (20,814 tokens) | Not measured | Not measured |
+| Three-way aggregate | 414.9 tok/s | 283.6 tok/s | Not measured | Not measured |
+| Configured context | 1,048,576 | 262,144 | 262,144 | 262,144 |
+| Rate (units/hour) | 12.35 | 12.35 | 9.59 | 2.73 |
+| Single-stream cost efficiency | ~72,400 tokens/unit | ~50,100 | ~31,500 | ~80,400 |
+
+Three conclusions follow. First, on the same G4 the new recipe raised single-stream speed from 172 to 248.3 tok/s (about 1.44×, derived), three-way aggregate from 283.6 to 414.9 tok/s (about 1.46×, derived), and shortened retrieval time. Second, single-stream cost efficiency rose from about 50,100 to about 72,400 tokens/unit but remains below the L4's about 80,400 — the single-user, single-stream cost ledger is unchanged; folding in the eight-way aggregate gives about 170,600 tokens/unit (derived), but that is a multi-user figure and not directly comparable to the single-stream definition in Equation (1), only evidence that the card's economics must be reckoned differently under concurrency. Third, what this round did not measure must be stated: the full 1M context, prompt-processing speed on natural long text, and the real external experience of the public tunnel — access to the tunnel from this cloud host is still blocked by Cloudflare with HTTP 403 (the same phenomenon as in Section 5), so every number in this round comes from the in-VM direct connection and the tunnel endpoint was not externally verified.
+
+## 7. Conclusion
 
 For the same model on three Colab GPUs, the right choice depends on how the service is used. For a single daily user, pick the L4: 61 tok/s is ample and its cost efficiency is the highest, at the price of the lowest quantization fidelity and the repetition observed in actual use (Section 3.5). For speed, quality, long-context stability and concurrency, pick the G4: it leads on five of the six dimensions and is second on cost efficiency. The A100 is a fallback for when the G4 has no capacity. Two lessons matter more than the choice itself. First, fix the quantization tier from VRAM before deploying: once the tier is fixed, the ceilings for speed and quality are fixed with it. Second, on long-output tasks this model's reasoning chain can consume the entire token budget — the pelican test proved it with two consecutive zero-output attempts — so either disable thinking, or budget generously. There is no third option.
+
+The 10 December follow-up (Section 6) adds one point: on the same G4, the Infernix recipe substantially raised speed and concurrency and the reasoning chain no longer consumed the budget, yet single-stream cost efficiency still trails the L4, and obtaining the card itself took 30 attempts over two days. The card-choice conclusion stands; recipe choice gains a variable — the engine and model-variant combination can rewrite a card's speed ceiling, but it cannot rewrite its rate.
 
 ## References / Notes
 
@@ -170,3 +234,5 @@ For the same model on three Colab GPUs, the right choice depends on how the serv
 <p class="ref-item" id="ref-2">2. ggml-org. <em>llama.cpp: LLM inference in C/C++</em>. GitHub. <a href="https://github.com/ggml-org/llama.cpp">https://github.com/ggml-org/llama.cpp</a> (accessed 2026-12-08)</p>
 
 <p class="ref-item" id="ref-3">3. Sergio Paniego. <em>Can you train a model on Simon Willison's deeply unscientific pelican benchmark?</em> Hugging Face Blog. <a href="https://huggingface.co/blog/sergiopaniego/pelican-env-openenv">https://huggingface.co/blog/sergiopaniego/pelican-env-openenv</a> (accessed 2026-12-08)</p>
+
+<p class="ref-item" id="ref-4">4. luodaoyi. <em>Colab-qwen4-35b-a3b (Qwen4-35B-A3B Colab G4 launcher)</em>. GitHub. <a href="https://github.com/luodaoyi/Colab-qwen4-35b-a3b">https://github.com/luodaoyi/Colab-qwen4-35b-a3b</a> (accessed 2026-12-10)</p>
